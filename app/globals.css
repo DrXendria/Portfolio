@@ -146,6 +146,28 @@ body {
   box-shadow: 0 0 14px -4px color-mix(in srgb, var(--cat-a) 55%, transparent);
 }
 
+/* Multi-color neon tags (Projects & Blog) matching the Skills spectrum */
+.tag-chip {
+  background: color-mix(in srgb, var(--tag-c) 10%, transparent);
+  color: color-mix(in srgb, var(--tag-c) 72%, var(--ink));
+  border-color: color-mix(in srgb, var(--tag-c) 28%, transparent);
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+[data-theme='dark'] .tag-chip {
+  background: color-mix(in srgb, var(--tag-c) 12%, transparent);
+  color: color-mix(in srgb, var(--tag-c) 78%, #ffffff);
+  border-color: color-mix(in srgb, var(--tag-c) 30%, transparent);
+}
+.tag-chip:hover {
+  background: color-mix(in srgb, var(--tag-c) 18%, transparent);
+  color: var(--tag-c);
+  border-color: color-mix(in srgb, var(--tag-c) 58%, transparent);
+  box-shadow: 0 0 14px -4px color-mix(in srgb, var(--tag-c) 58%, transparent);
+}
+[data-theme='dark'] .tag-chip:hover {
+  color: color-mix(in srgb, var(--tag-c) 88%, #ffffff);
+}
+
 /* Rich text prose (Blog & Bio) */
 .prose-content {
   color: var(--ink-secondary);

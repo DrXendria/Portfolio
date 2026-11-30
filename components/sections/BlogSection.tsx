@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowUpRight, Calendar, Clock, Search } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { estimateReadingTime, formatDate } from '@/lib/utils'
+import { getTagChipStyle } from '@/lib/neon-palette'
 import { useLocale } from '@/app/providers'
 import type { BlogPost } from '@/lib/supabase'
 
@@ -157,10 +158,11 @@ export default function BlogSection({
 
                   {p.tags && p.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-5 pt-4 border-t border-rule">
-                      {p.tags.slice(0, 4).map((tag) => (
+                      {p.tags.slice(0, 4).map((tag, idx) => (
                         <span
                           key={tag}
-                          className="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25"
+                          style={getTagChipStyle(idx)}
+                          className="tag-chip font-mono text-[11px] px-2.5 py-0.5 rounded-md border"
                         >
                           #{tag}
                         </span>

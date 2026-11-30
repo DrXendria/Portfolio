@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowUpRight, ExternalLink, Github } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useLocale } from '@/app/providers'
+import { getTagChipStyle } from '@/lib/neon-palette'
 import type { Project } from '@/lib/supabase'
 
 type Props = {
@@ -132,11 +133,8 @@ export default function ProjectsSection({
                       {p.tech_stack.slice(0, 5).map((tech, tIdx) => (
                         <span
                           key={tech}
-                          className={`font-mono text-[11px] px-2.5 py-0.5 rounded-md border ${
-                            tIdx % 2 === 0
-                              ? 'bg-orange-500/10 text-orange-600 dark:text-orange-300 border-orange-500/25'
-                              : 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/25'
-                          }`}
+                          style={getTagChipStyle(tIdx)}
+                          className="tag-chip font-mono text-[11px] px-2.5 py-0.5 rounded-md border"
                         >
                           {tech}
                         </span>

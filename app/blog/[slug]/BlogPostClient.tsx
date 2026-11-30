@@ -1,12 +1,13 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Calendar, Clock, Eye, List } from 'lucide-react'
+import { ArrowLeft, Calendar, Clock, List } from 'lucide-react'
 import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
 import ReadingProgress from '@/components/ui/ReadingProgress'
 import { estimateReadingTime, formatDate, slugify } from '@/lib/utils'
 import { highlightCodeToHtml } from '@/lib/syntax-highlight'
+import { getTagChipStyle } from '@/lib/neon-palette'
 import { useLocale } from '@/app/providers'
 import type { BlogPost } from '@/lib/supabase'
 
@@ -19,7 +20,6 @@ export default function BlogPostClient({ post }: Props) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [toc, setToc] = useState<TocItem[]>([])
   const [activeId, setActiveId] = useState('')
-  const [views, setViews] = useState<number>(post.views ?? 0)
   const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
 
   const title = locale === 'en' ? post.title_en || post.title : post.title
@@ -27,18 +27,13 @@ export default function BlogPostClient({ post }: Props) {
   const content = locale === 'en' ? post.content_en || post.content : post.content
   const readMins = estimateReadingTime(content)
 
-  // Increment view counter once per visit
+  // Increment view counter silently (visible only in admin panel)
   useEffect(() => {
     fetch('/api/views', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'blog', id: post.id }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && typeof d.views === 'number') setViews(d.views)
-      })
-      .catch(() => {})
+    }).catch(() => {})
   }, [post.id])
 
   // Build Table of Contents & inject Copy buttons on every <pre> code block
@@ -145,10 +140,11 @@ export default function BlogPostClient({ post }: Props) {
 
               {post.tags && post.tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-4">
-                  {post.tags.map((tag) => (
+                  {post.tags.map((tag, idx) => (
                     <span
                       key={tag}
-                      className="font-mono text-xs px-2.5 py-1 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25"
+                      style={getTagChipStyle(idx)}
+                      className="tag-chip font-mono text-xs px-2.5 py-1 rounded-md border cursor-default"
                     >
                       #{tag}
                     </span>
@@ -175,12 +171,6 @@ export default function BlogPostClient({ post }: Props) {
                   <Clock className="w-3.5 h-3.5 text-orange-500" />
                   {readMins} {t('dk okuma', 'min read')}
                 </span>
-                {views > 0 && (
-                  <span className="inline-flex items-center gap-1.5 tabular-nums">
-                    <Eye className="w-3.5 h-3.5 text-violet-500" />
-                    {views} {t('görüntülenme', 'views')}
-                  </span>
-                )}
               </div>
 
               {/* Mobile TOC */}

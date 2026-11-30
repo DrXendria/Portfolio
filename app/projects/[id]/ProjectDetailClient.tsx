@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Eye,
   Github,
   X,
   ZoomIn,
@@ -14,13 +13,13 @@ import {
 import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
 import { useLocale } from '@/app/providers'
+import { getTagChipStyle } from '@/lib/neon-palette'
 import type { Project } from '@/lib/supabase'
 
 type Props = { project: Project }
 
 export default function ProjectDetailClient({ project }: Props) {
   const { locale } = useLocale()
-  const [views, setViews] = useState<number>(project.views ?? 0)
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
 
@@ -38,12 +37,7 @@ export default function ProjectDetailClient({ project }: Props) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'project', id: project.id }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && typeof d.views === 'number') setViews(d.views)
-      })
-      .catch(() => {})
+    }).catch(() => {})
   }, [project.id])
 
   useEffect(() => {
@@ -95,23 +89,13 @@ export default function ProjectDetailClient({ project }: Props) {
             <p className="text-lg text-ink-secondary leading-relaxed mt-4">{summary}</p>
           )}
 
-          {views > 0 && (
-            <p className="inline-flex items-center gap-1.5 text-xs text-ink-muted mt-4 tabular-nums">
-              <Eye className="w-3.5 h-3.5 text-cyan-500" />
-              {views} {t('görüntülenme', 'views')}
-            </p>
-          )}
-
           {project.tech_stack && project.tech_stack.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-6">
               {project.tech_stack.map((tech, idx) => (
                 <span
                   key={tech}
-                  className={`font-mono text-xs px-3 py-1 rounded-md border ${
-                    idx % 2 === 0
-                      ? 'bg-orange-500/10 text-orange-600 dark:text-orange-300 border-orange-500/25'
-                      : 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/25'
-                  }`}
+                  style={getTagChipStyle(idx)}
+                  className="tag-chip font-mono text-xs px-3 py-1 rounded-md border cursor-default"
                 >
                   {tech}
                 </span>

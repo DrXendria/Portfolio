@@ -10,7 +10,10 @@ export async function GET() {
   const { response } = await requireAdmin()
   if (response) return response
 
-  const { data, error } = await supabaseAdmin.from('site_config').select('*')
+  const { data, error } = await supabaseAdmin
+    .from('site_config')
+    .select('*')
+    .neq('key', 'page_views')
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data)
 }

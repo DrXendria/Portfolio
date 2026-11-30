@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
 import { LocaleProvider } from './providers'
+import PageViewTracker from '@/components/ui/PageViewTracker'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans bg-paper text-ink antialiased">
         <LocaleProvider>
+          <PageViewTracker />
           {children}
           <Toaster
             position="bottom-right"

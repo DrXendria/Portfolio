@@ -10,12 +10,13 @@ import type {
 } from '@/lib/supabase'
 
 function sanitizeConfig(config: SiteConfig): SiteConfig {
+  const { page_views: _privateViews, ...rest } = config as SiteConfig & { page_views?: string }
   return {
-    ...config,
-    hero_desc: sanitizeInlineHtml(config.hero_desc),
-    hero_desc_en: sanitizeInlineHtml(config.hero_desc_en),
-    about_text: sanitizeRichHtml(config.about_text),
-    about_text_en: sanitizeRichHtml(config.about_text_en),
+    ...rest,
+    hero_desc: sanitizeInlineHtml(rest.hero_desc),
+    hero_desc_en: sanitizeInlineHtml(rest.hero_desc_en),
+    about_text: sanitizeRichHtml(rest.about_text),
+    about_text_en: sanitizeRichHtml(rest.about_text_en),
   }
 }
 

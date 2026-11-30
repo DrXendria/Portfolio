@@ -16,6 +16,17 @@ import Button from '@/components/ui/Button'
 
 type TopItem = { id: string; title: string; views: number; kind: 'Blog' | 'Proje' }
 
+const PAGE_LABELS: { path: string; label: string }[] = [
+  { path: '/', label: 'Ana Sayfa' },
+  { path: '/about', label: 'Hakkımda' },
+  { path: '/projects', label: 'Projeler' },
+  { path: '/blog', label: 'Blog' },
+  { path: '/skills', label: 'Yetenekler' },
+  { path: '/contact', label: 'İletişim' },
+  { path: '/terminal', label: 'Terminal' },
+  { path: '/resume', label: 'Özgeçmiş (CV)' },
+]
+
 export default function Dashboard() {
   const [stats, setStats] = useState({
     projects: 0,
@@ -24,6 +35,7 @@ export default function Dashboard() {
     unread: 0,
     views: 0,
   })
+  const [pageViews, setPageViews] = useState<Record<string, number>>({})
   const [topItems, setTopItems] = useState<TopItem[]>([])
   const [telegramReady, setTelegramReady] = useState<boolean | null>(null)
   const [testingTg, setTestingTg] = useState(false)
@@ -35,20 +47,28 @@ export default function Dashboard() {
       fetch('/api/blog').then((r) => (r.ok ? r.json() : [])),
       fetch('/api/messages').then((r) => (r.ok ? r.json() : [])),
       fetch('/api/telegram/test').then((r) => (r.ok ? r.json() : { configured: false })),
-    ]).then(([projects, posts, messages, tg]) => {
+      fetch('/api/views').then((r) => (r.ok ? r.json() : { pageViews: {} })),
+    ]).then(([projects, posts, messages, tg, viewsRes]) => {
       const pList = Array.isArray(projects) ? projects : []
       const bList = Array.isArray(posts) ? posts : []
       const mList = Array.isArray(messages) ? messages : []
+      const pvMap: Record<string, number> =
+        viewsRes && typeof viewsRes.pageViews === 'object' ? viewsRes.pageViews : {}
 
+      const pageViewsTotal = Object.values(pvMap).reduce(
+        (acc, v) => acc + (Number(v) || 0),
+        0
+      )
       const projectViews = pList.reduce((acc: number, p: any) => acc + (Number(p.views) || 0), 0)
       const postViews = bList.reduce((acc: number, p: any) => acc + (Number(p.views) || 0), 0)
 
+      setPageViews(pvMap)
       setStats({
         projects: pList.length,
         posts: bList.length,
         messages: mList.length,
         unread: mList.filter((m: any) => !m.read).length,
-        views: projectViews + postViews,
+        views: pageViewsTotal + projectViews + postViews,
       })
 
       const combined: TopItem[] = [
@@ -67,7 +87,7 @@ export default function Dashboard() {
       ]
         .filter((i) => i.views > 0)
         .sort((a, b) => b.views - a.views)
-        .slice(0, 5)
+        .slice(0, 8)
 
       setTopItems(combined)
       setTelegramReady(Boolean(tg?.configured))
@@ -212,32 +232,68 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {topItems.length > 0 && (
-        <div className="mt-6 rounded-xl border border-rule bg-card p-6">
-          <h2 className="font-display text-lg font-bold text-ink mb-4">
-            En Çok Görüntülenenler
-          </h2>
+      <div className="mt-6 grid md:grid-cols-2 gap-6">
+        <div className="rounded-xl border border-rule bg-card p-6">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h2 className="font-display text-lg font-bold text-ink">Sayfa Görüntülenmeleri</h2>
+            <span className="font-mono text-[11px] text-ink-muted">Sadece Admin</span>
+          </div>
           <div className="divide-y divide-rule">
-            {topItems.map((item) => (
-              <div
-                key={`${item.kind}-${item.id}`}
-                className="py-2.5 flex items-center justify-between gap-4 text-sm"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-rule text-ink-muted shrink-0">
-                    {item.kind}
+            {PAGE_LABELS.map((pg) => {
+              const count = pageViews[pg.path] || 0
+              return (
+                <div
+                  key={pg.path}
+                  className="py-2.5 flex items-center justify-between gap-4 text-sm"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-ink truncate">{pg.label}</span>
+                    <span className="font-mono text-[11px] text-ink-muted">{pg.path}</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs text-accent tabular-nums shrink-0">
+                    <Eye className="w-3.5 h-3.5" />
+                    {count}
                   </span>
-                  <span className="text-ink truncate">{item.title}</span>
                 </div>
-                <span className="inline-flex items-center gap-1 font-mono text-xs text-accent tabular-nums shrink-0">
-                  <Eye className="w-3.5 h-3.5" />
-                  {item.views}
-                </span>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
-      )}
+
+        <div className="rounded-xl border border-rule bg-card p-6">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h2 className="font-display text-lg font-bold text-ink">
+              Proje &amp; Blog Görüntülenmeleri
+            </h2>
+            <span className="font-mono text-[11px] text-ink-muted">Sadece Admin</span>
+          </div>
+          {topItems.length > 0 ? (
+            <div className="divide-y divide-rule">
+              {topItems.map((item) => (
+                <div
+                  key={`${item.kind}-${item.id}`}
+                  className="py-2.5 flex items-center justify-between gap-4 text-sm"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-rule text-ink-muted shrink-0">
+                      {item.kind}
+                    </span>
+                    <span className="text-ink truncate">{item.title}</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs text-accent tabular-nums shrink-0">
+                    <Eye className="w-3.5 h-3.5" />
+                    {item.views}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-ink-muted py-6 text-center">
+              Henüz proje veya blog görüntülenmesi kaydedilmedi.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
