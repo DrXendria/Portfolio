@@ -1,0 +1,120 @@
+import { createServerSupabase } from '@/lib/supabase-server'
+import { sanitizeInlineHtml, sanitizeRichHtml } from '@/lib/sanitize'
+import type { BlogPost, Project, SiteConfig, Skill, SkillCategory } from '@/lib/supabase'
+
+function sanitizeConfig(config: SiteConfig): SiteConfig {
+  return {
+    ...config,
+    hero_desc: sanitizeInlineHtml(config.hero_desc),
+    hero_desc_en: sanitizeInlineHtml(config.hero_desc_en),
+    about_text: sanitizeRichHtml(config.about_text),
+    about_text_en: sanitizeRichHtml(config.about_text_en),
+  }
+}
+
+export async function getSiteConfig(): Promise<SiteConfig> {
+  const sb = createServerSupabase()
+  const { data } = await sb.from('site_config').select('key, value')
+  const raw = Object.fromEntries((data || []).map((r: any) => [r.key, r.value ?? '']))
+  return sanitizeConfig(raw)
+}
+
+export async function getHomeData() {
+  const sb = createServerSupabase()
+  const [projectsRes, postsRes, categoriesRes, skillsRes, configRes] = await Promise.all([
+    sb.from('projects').select('*').eq('featured', true).order('order_index'),
+    sb
+      .from('blog_posts')
+      .select('*')
+      .eq('published', true)
+      .eq('featured', true)
+      .order('published_at', { ascending: false }),
+    sb.from('skill_categories').select('*').eq('featured', true).order('order_index'),
+    sb.from('skills').select('*').eq('featured', true).order('order_index'),
+    sb.from('site_config').select('key, value'),
+  ])
+
+  const rawConfig = Object.fromEntries(
+    (configRes.data || []).map((r: any) => [r.key, r.value ?? ''])
+  )
+
+  return {
+    projects: (projectsRes.data || []) as Project[],
+    posts: (postsRes.data || []) as BlogPost[],
+    categories: (categoriesRes.data || []) as SkillCategory[],
+    skills: (skillsRes.data || []) as Skill[],
+    config: sanitizeConfig(rawConfig),
+  }
+}
+
+export async function getAllProjects(): Promise<Project[]> {
+  const sb = createServerSupabase()
+  const { data } = await sb.from('projects').select('*').order('order_index')
+  return (data || []) as Project[]
+}
+
+export async function getProjectBySlugOrId(slugOrId: string): Promise<Project | null> {
+  const sb = createServerSupabase()
+  const { data: bySlug } = await sb
+    .from('projects')
+    .select('*')
+    .eq('slug', slugOrId)
+    .maybeSingle()
+
+  if (bySlug) return bySlug as Project
+
+  // Fallback by UUID if slug lookup returns null
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  if (uuidRe.test(slugOrId)) {
+    const { data: byId } = await sb
+      .from('projects')
+      .select('*')
+      .eq('id', slugOrId)
+      .maybeSingle()
+    if (byId) return byId as Project
+  }
+
+  return null
+}
+
+export async function getPublishedPosts(): Promise<BlogPost[]> {
+  const sb = createServerSupabase()
+  const { data } = await sb
+    .from('blog_posts')
+    .select('*')
+    .eq('published', true)
+    .order('published_at', { ascending: false })
+  return (data || []) as BlogPost[]
+}
+
+export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | null> {
+  const sb = createServerSupabase()
+  const { data } = await sb
+    .from('blog_posts')
+    .select('*')
+    .eq('slug', slug)
+    .eq('published', true)
+    .maybeSingle()
+
+  if (!data) return null
+
+  const post = data as BlogPost
+  return {
+    ...post,
+    content: sanitizeRichHtml(post.content),
+    content_en: sanitizeRichHtml(post.content_en),
+  }
+}
+
+export async function getAllSkillsData() {
+  const sb = createServerSupabase()
+  const [{ data: categories }, { data: skills }] = await Promise.all([
+    sb.from('skill_categories').select('*').order('order_index'),
+    sb.from('skills').select('*').order('order_index'),
+  ])
+
+  return {
+    categories: (categories || []) as SkillCategory[],
+    skills: (skills || []) as Skill[],
+  }
+}

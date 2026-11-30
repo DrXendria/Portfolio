@@ -1,18 +1,49 @@
-import { createServerSupabase } from '@/lib/supabase-server'
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
+import { supabaseAdmin } from '@/lib/supabase-admin'
+import { requireAdmin } from '@/lib/auth'
+import { pickSkillCategoryFields } from '@/lib/validation'
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
-  const sb = createServerSupabase()
+export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+  const { response } = await requireAdmin()
+  if (response) return response
+
   const body = await req.json()
-  const { data, error } = await sb.from('skill_categories').update(body).eq('id', params.id).select().single()
-  if (error) return NextResponse.json({ error }, { status: 500 })
+  const payload = pickSkillCategoryFields(body, true)
+  if (Object.keys(payload).length === 0) {
+    return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('skill_categories')
+    .update(payload)
+    .eq('id', params.id)
+    .select()
+    .single()
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  revalidatePath('/')
+  revalidatePath('/skills')
   return NextResponse.json(data)
 }
 
-export async function DELETE(_: Request, { params }: { params: { id: string } }) {
-  const sb = createServerSupabase()
-  // Önce kategorideki yetenekleri sil
-  await sb.from('skills').delete().eq('category_id', params.id)
-  await sb.from('skill_categories').delete().eq('id', params.id)
+export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
+  const { response } = await requireAdmin()
+  if (response) return response
+
+  const { error: skillsErr } = await supabaseAdmin
+    .from('skills')
+    .delete()
+    .eq('category_id', params.id)
+  if (skillsErr) return NextResponse.json({ error: skillsErr.message }, { status: 500 })
+
+  const { error } = await supabaseAdmin
+    .from('skill_categories')
+    .delete()
+    .eq('id', params.id)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  revalidatePath('/')
+  revalidatePath('/skills')
   return NextResponse.json({ ok: true })
 }

@@ -1,38 +1,99 @@
 import type { Metadata } from 'next'
+import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
-import CustomCursor from '@/components/ui/CustomCursor'
 import { LocaleProvider } from './providers'
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
+
+const inter = Inter({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-sans',
+  display: 'swap',
+})
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-display',
+  display: 'swap',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-mono',
+  display: 'swap',
+})
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.com'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: 'Emir Cica',
-    template: '%s | Emir Cica',
+    default: 'Emir Cica — Cybersecurity & Web Developer',
+    template: '%s · Emir Cica',
   },
-  description: 'Emir Cica Portfolio — Cybersecurity Enthusiast and Web Developer',
-  keywords: ['developer', 'portfolio', 'fullstack', 'web', 'cybersecurity'],
+  description:
+    'Emir Cica — Cybersecurity Enthusiast & Full-Stack Web Developer building secure, fast, and modern web applications.',
+  keywords: ['Emir Cica', 'cybersecurity', 'web developer', 'full stack', 'portfolio', 'Next.js'],
+  openGraph: {
+    type: 'website',
+    locale: 'tr_TR',
+    alternateLocale: 'en_US',
+    siteName: 'Emir Cica',
+    title: 'Emir Cica — Cybersecurity & Web Developer',
+    description:
+      'Cybersecurity Enthusiast & Full-Stack Web Developer building secure, fast, and modern web applications.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Emir Cica — Cybersecurity & Web Developer',
+    description:
+      'Cybersecurity Enthusiast & Full-Stack Web Developer building secure, fast, and modern web applications.',
+  },
   icons: {
-    icon: [{ url: "/icon.png", sizes: "48x48" }],
+    icon: [{ url: '/icon.png', sizes: '48x48' }],
   },
 }
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('portfolio-theme');
+    var theme = (saved === 'dark' || saved === 'light')
+      ? saved
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'dark') document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
+  } catch (e) {}
+})();
+`
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" suppressHydrationWarning>
-      <body>
+    <html
+      lang="tr"
+      suppressHydrationWarning
+      className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
+      <head>
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+        />
+      </head>
+      <body className="font-sans bg-paper text-ink antialiased">
         <LocaleProvider>
-          <CustomCursor />
           {children}
           <Toaster
             position="bottom-right"
             toastOptions={{
               style: {
-                background: '#030e1a',
-                color: '#e8f4f8',
-                border: '1px solid rgba(0,212,255,0.3)',
-                fontFamily: "'Share Tech Mono', monospace",
-                fontSize: '12px',
+                background: 'var(--bg-card)',
+                color: 'var(--ink)',
+                border: '1px solid var(--rule-strong)',
+                fontSize: '13px',
+                borderRadius: '10px',
               },
             }}
           />

@@ -1,15 +1,19 @@
--- Run this in Supabase SQL Editor
+-- Run this in Supabase SQL Editor (reference schema matching current codebase)
 
 -- Projects
 create table if not exists projects (
   id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
   title text not null,
+  title_en text default '',
   description text not null default '',
-  long_description text,
+  description_en text default '',
+  long_description text default '',
+  long_description_en text default '',
   tech_stack text[] default '{}',
-  live_url text,
-  github_url text,
-  image_url text,
+  live_url text default '',
+  github_url text default '',
+  image_url text default '',
   featured boolean default false,
   order_index int default 0,
   created_at timestamptz default now(),
@@ -20,23 +24,40 @@ create table if not exists projects (
 create table if not exists blog_posts (
   id uuid primary key default gen_random_uuid(),
   title text not null,
+  title_en text default '',
   slug text not null unique,
-  excerpt text,
+  excerpt text default '',
+  excerpt_en text default '',
   content text not null default '',
-  cover_image text,
+  content_en text default '',
+  cover_image text default '',
   tags text[] default '{}',
   published boolean default false,
+  featured boolean default false,
   published_at timestamptz,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
+);
+
+-- Skill Categories
+create table if not exists skill_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  name_en text default '',
+  icon text default '',
+  featured boolean default false,
+  order_index int default 0,
+  created_at timestamptz default now()
 );
 
 -- Skills
 create table if not exists skills (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  category text not null default 'Frontend',
+  name_en text default '',
+  category_id uuid references skill_categories(id) on delete cascade,
   level int not null default 80,
+  featured boolean default false,
   order_index int default 0,
   created_at timestamptz default now()
 );
@@ -59,43 +80,16 @@ create table if not exists site_config (
   updated_at timestamptz default now()
 );
 
--- RLS: public read for portfolio data
+-- RLS: public read for portfolio data; admin writes go through authenticated API routes
 alter table projects enable row level security;
 alter table blog_posts enable row level security;
+alter table skill_categories enable row level security;
 alter table skills enable row level security;
 alter table messages enable row level security;
 alter table site_config enable row level security;
 
 create policy "Public read projects" on projects for select using (true);
 create policy "Public read published posts" on blog_posts for select using (published = true);
+create policy "Public read skill categories" on skill_categories for select using (true);
 create policy "Public read skills" on skills for select using (true);
 create policy "Public read config" on site_config for select using (true);
-create policy "Public insert messages" on messages for insert with check (true);
-
--- Seed default config
-insert into site_config (key, value) values
-  ('hero_name', 'ADI'),
-  ('hero_surname', 'SOYADI'),
-  ('hero_title', 'FULL STACK DEVELOPER'),
-  ('hero_desc', 'Kullanıcı odaklı dijital deneyimler tasarlıyor, ölçeklenebilir backend sistemleri kuruyorum.'),
-  ('about_text', 'Merhaba! Ben bir Full Stack Developer olarak React, Next.js ve Laravel ile çalışıyorum.'),
-  ('stat_projects', '12+'),
-  ('stat_years', '5'),
-  ('stat_clients', '8'),
-  ('contact_desc', 'Yeni bir proje mi planlıyorsun? Her türlü konuşmaya açığım.'),
-  ('contact_email', 'mail@example.com'),
-  ('contact_github', 'https://github.com/kullanici'),
-  ('contact_linkedin', 'https://linkedin.com/in/kullanici')
-on conflict (key) do nothing;
-
--- Seed sample skills
-insert into skills (name, category, level, order_index) values
-  ('React / Next.js', 'Frontend', 92, 1),
-  ('TypeScript', 'Frontend', 78, 2),
-  ('Tailwind CSS', 'Frontend', 88, 3),
-  ('Laravel / PHP', 'Backend', 88, 1),
-  ('Node.js', 'Backend', 80, 2),
-  ('PostgreSQL', 'Veritabanı', 85, 1),
-  ('Redis', 'Veritabanı', 65, 2),
-  ('Docker', 'DevOps', 65, 1)
-on conflict do nothing;

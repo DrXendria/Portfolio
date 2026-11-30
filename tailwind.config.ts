@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss'
 
 const config: Config = {
+  darkMode: 'class',
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -9,21 +10,26 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        accent: '#00d4ff',
-        'bg-base': '#020b14',
-        'bg-2': '#030e1a',
-        'border-dim': 'rgba(0,212,255,0.15)',
+        paper: 'var(--bg)',
+        elevated: 'var(--bg-elevated)',
+        card: 'var(--bg-card)',
+        ink: 'var(--ink)',
+        'ink-secondary': 'var(--ink-secondary)',
+        'ink-muted': 'var(--ink-muted)',
+        rule: 'var(--rule)',
+        'rule-strong': 'var(--rule-strong)',
+        accent: 'var(--accent)',
+        'accent-soft': 'var(--accent-soft)',
       },
       fontFamily: {
-        sans: ['"Exo 2"', 'sans-serif'],
-        mono: ['"Share Tech Mono"', 'monospace'],
-      },
-      boxShadow: {
-        neon: '0 0 20px rgba(0,212,255,0.4)',
-        'neon-sm': '0 0 10px rgba(0,212,255,0.3)',
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
     },
   },
   plugins: [],
 }
+
 export default config

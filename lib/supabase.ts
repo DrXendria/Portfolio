@@ -1,6 +1,6 @@
-// Sadece tip tanımları — runtime'da kullanılmaz
 export type Project = {
   id: string
+  slug: string
   title: string
   title_en: string
   description: string
@@ -13,6 +13,8 @@ export type Project = {
   image_url: string
   featured: boolean
   order_index: number
+  created_at?: string
+  updated_at?: string
 }
 
 export type BlogPost = {
@@ -26,16 +28,39 @@ export type BlogPost = {
   content_en: string
   tags: string[]
   published: boolean
-  published_at: string
+  featured: boolean
+  published_at: string | null
   cover_image: string
+  created_at?: string
+  updated_at?: string
+}
+
+export type SkillCategory = {
+  id: string
+  name: string
+  name_en: string
+  icon: string
+  featured: boolean
+  order_index: number
 }
 
 export type Skill = {
   id: string
   name: string
-  category: string
-  category_en: string
-  icon: string
+  name_en: string
+  category_id: string
   level: number
+  featured: boolean
   order_index: number
 }
+
+export type Message = {
+  id: string
+  name: string
+  email: string
+  message: string
+  read: boolean
+  created_at: string
+}
+
+export type SiteConfig = Record<string, string>

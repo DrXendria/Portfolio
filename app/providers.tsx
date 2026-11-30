@@ -1,20 +1,117 @@
 'use client'
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 
-type Locale = 'tr' | 'en'
+export type Locale = 'tr' | 'en'
+export type Theme = 'light' | 'dark'
+
 type LocaleContextType = { locale: Locale; setLocale: (l: Locale) => void }
+type ThemeContextType = {
+  theme: Theme
+  setTheme: (t: Theme) => void
+  toggleTheme: () => void
+}
 
-const LocaleContext = createContext<LocaleContextType>({ locale: 'tr', setLocale: () => {} })
+const LOCALE_KEY = 'portfolio-locale'
+const THEME_KEY = 'portfolio-theme'
+
+function applyThemeToDom(theme: Theme) {
+  const root = document.documentElement
+  root.setAttribute('data-theme', theme)
+  if (theme === 'dark') {
+    root.classList.add('dark')
+  } else {
+    root.classList.remove('dark')
+  }
+}
+
+const LocaleContext = createContext<LocaleContextType>({
+  locale: 'tr',
+  setLocale: () => {},
+})
+
+const ThemeContext = createContext<ThemeContextType>({
+  theme: 'light',
+  setTheme: () => {},
+  toggleTheme: () => {},
+})
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocale] = useState<Locale>('tr')
+  const [locale, setLocaleState] = useState<Locale>('tr')
+  const [theme, setThemeState] = useState<Theme>('light')
   const [mounted, setMounted] = useState(false)
 
-  useEffect(() => { setMounted(true) }, [])
+  useEffect(() => {
+    try {
+      const savedLocale = window.localStorage.getItem(LOCALE_KEY)
+      if (savedLocale === 'en' || savedLocale === 'tr') {
+        setLocaleState(savedLocale)
+        document.documentElement.lang = savedLocale
+      }
 
-  const value = { locale: mounted ? locale : 'tr', setLocale }
+      const savedTheme = window.localStorage.getItem(THEME_KEY)
+      const domTheme = document.documentElement.getAttribute('data-theme')
+      const initialTheme: Theme =
+        savedTheme === 'dark' || savedTheme === 'light'
+          ? savedTheme
+          : domTheme === 'dark' || domTheme === 'light'
+            ? domTheme
+            : window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
 
-  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+      setThemeState(initialTheme)
+      applyThemeToDom(initialTheme)
+    } catch {
+      // Ignore storage access errors
+    }
+    setMounted(true)
+  }, [])
+
+  const setLocale = useCallback((next: Locale) => {
+    setLocaleState(next)
+    try {
+      window.localStorage.setItem(LOCALE_KEY, next)
+      document.documentElement.lang = next
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [])
+
+  const setTheme = useCallback((next: Theme) => {
+    setThemeState(next)
+    try {
+      window.localStorage.setItem(THEME_KEY, next)
+      applyThemeToDom(next)
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const next: Theme = prev === 'dark' ? 'light' : 'dark'
+      try {
+        window.localStorage.setItem(THEME_KEY, next)
+        applyThemeToDom(next)
+      } catch {
+        // Ignore storage access errors
+      }
+      return next
+    })
+  }, [])
+
+  return (
+    <ThemeContext.Provider
+      value={{ theme: mounted ? theme : 'light', setTheme, toggleTheme }}
+    >
+      <LocaleContext.Provider
+        value={{ locale: mounted ? locale : 'tr', setLocale }}
+      >
+        {children}
+      </LocaleContext.Provider>
+    </ThemeContext.Provider>
+  )
 }
 
 export const useLocale = () => useContext(LocaleContext)
+export const useTheme = () => useContext(ThemeContext)

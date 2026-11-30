@@ -1,10 +1,35 @@
-import { createServerSupabase } from '@/lib/supabase-server'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import ProjectDetailClient from '../[id]/ProjectDetailClient'
+import { getProjectBySlugOrId } from '@/lib/data'
+import ProjectDetailClient from './ProjectDetailClient'
 
-export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
-  const sb = createServerSupabase()
-  const { data: project } = await sb.from('projects').select('*').eq('slug', params.id).single()
+export const revalidate = 60
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { id: string }
+}): Promise<Metadata> {
+  const project = await getProjectBySlugOrId(params.id)
+  if (!project) return { title: 'Proje Bulunamadı' }
+
+  return {
+    title: project.title,
+    description: project.description || project.long_description?.slice(0, 160),
+    openGraph: {
+      title: project.title,
+      description: project.description || undefined,
+      images: project.image_url ? [{ url: project.image_url }] : undefined,
+    },
+  }
+}
+
+export default async function ProjectDetailPage({
+  params,
+}: {
+  params: { id: string }
+}) {
+  const project = await getProjectBySlugOrId(params.id)
   if (!project) notFound()
   return <ProjectDetailClient project={project} />
 }

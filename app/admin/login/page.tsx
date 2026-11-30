@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createBrowserSupabase } from '@/lib/supabase-browser'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { Lock } from 'lucide-react'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
 
@@ -11,34 +12,61 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
-  const sb = createBrowserSupabase()
 
-  const handleLogin = async () => {
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!email || !password) return
     setLoading(true)
+    const sb = createBrowserSupabase()
     const { error } = await sb.auth.signInWithPassword({ email, password })
-    if (error) { toast.error('Giriş başarısız: ' + error.message); setLoading(false); return }
+    if (error) {
+      toast.error('Giriş başarısız: ' + error.message)
+      setLoading(false)
+      return
+    }
     toast.success('Giriş başarılı')
-    router.push('/admin/dashboard')
+    router.replace('/admin/dashboard')
+    router.refresh()
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-6 relative"
-      style={{ background: '#020b14' }}>
-      <div className="fixed inset-0 cyber-grid-bg opacity-50 pointer-events-none" />
-      <div className="relative z-10 w-full max-w-sm">
-        <div className="clip-cyber border border-[rgba(0,212,255,0.2)] bg-[rgba(3,14,26,0.9)] p-10">
-          <p className="font-mono text-[9px] tracking-[5px] text-accent opacity-60 mb-2">// ADMIN_ACCESS</p>
-          <h1 className="font-orbitron text-2xl font-black text-[#e8f4f8] mb-8">Giriş Yap</h1>
-          <div className="space-y-4 mb-6">
-            <Input label="E-POSTA" type="email" value={email} onChange={e => setEmail(e.target.value)}
-              placeholder="admin@example.com" onKeyDown={e => e.key === 'Enter' && handleLogin()} />
-            <Input label="ŞİFRE" type="password" value={password} onChange={e => setPassword(e.target.value)}
-              placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && handleLogin()} />
+    <main className="min-h-screen bg-paper flex items-center justify-center px-6">
+      <div className="w-full max-w-sm rounded-xl border border-rule-strong bg-card p-8">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-9 h-9 rounded-md bg-accent-soft text-accent flex items-center justify-center">
+            <Lock className="w-4 h-4" />
           </div>
-          <Button onClick={handleLogin} disabled={loading} className="w-full justify-center">
-            {loading ? 'GİRİŞ YAPILIYOR...' : 'GİRİŞ YAP'}
-          </Button>
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+              Admin Access
+            </p>
+            <h1 className="font-serif text-2xl text-ink">Giriş Yap</h1>
+          </div>
         </div>
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <Input
+            label="E-posta"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="admin@example.com"
+          />
+          <Input
+            label="Şifre"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+          <Button type="submit" disabled={loading} className="w-full mt-2">
+            {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}
+          </Button>
+        </form>
       </div>
     </main>
   )

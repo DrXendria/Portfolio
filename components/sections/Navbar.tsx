@@ -2,112 +2,137 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useLocale } from '@/app/providers'
+import { Menu, Moon, Sun, X } from 'lucide-react'
+import { useLocale, useTheme } from '@/app/providers'
 
-const links = {
+const navLinks = {
   tr: [
-    { href: '/aboutpage', label: 'Hakkımda', section: 'about' },
-    { href: '/projectspage', label: 'Projeler', section: 'projects' },
-    { href: '/blogpage', label: 'Blog', section: 'blog' },
-    { href: '/skillspage', label: 'Yetenekler', section: 'skills' },
-    { href: '/contactpage', label: 'İletişim', section: 'contact' },
+    { href: '/about', label: 'Hakkımda' },
+    { href: '/projects', label: 'Projeler' },
+    { href: '/blog', label: 'Blog' },
+    { href: '/skills', label: 'Yetenekler' },
+    { href: '/contact', label: 'İletişim' },
   ],
   en: [
-    { href: '/aboutpage', label: 'About', section: 'about' },
-    { href: '/projectspage', label: 'Projects', section: 'projects' },
-    { href: '/blogpage', label: 'Blog', section: 'blog' },
-    { href: '/skillspage', label: 'Skills', section: 'skills' },
-    { href: '/contactpage', label: 'Contact', section: 'contact' },
+    { href: '/about', label: 'About' },
+    { href: '/projects', label: 'Projects' },
+    { href: '/blog', label: 'Blog' },
+    { href: '/skills', label: 'Skills' },
+    { href: '/contact', label: 'Contact' },
   ],
 }
 
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const { locale, setLocale } = useLocale()
+  const { theme, toggleTheme } = useTheme()
   const pathname = usePathname()
-  const isHome = pathname === '/'
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20)
-    window.addEventListener('scroll', onScroll)
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  const handleClick = (e: React.MouseEvent, section: string) => {
     setMenuOpen(false)
-    if (isHome) {
-      e.preventDefault()
-      const el = document.getElementById(section)
-      if (el) el.scrollIntoView({ behavior: 'smooth' })
-      window.history.pushState(null, '', `/${section}`)
-    }
-  }
+  }, [pathname])
+
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`)
 
   return (
-    <>
-      <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-20 h-16 transition-all duration-300 ${scrolled ? 'bg-[rgba(2,11,20,0.9)] backdrop-blur-md border-b border-[rgba(0,212,255,0.12)]' : ''}`}>
-        <Link href="/">
-          <img src="/logo.png" alt="CICA" width={125} height={125} className="object-contain"
-            style={{ mixBlendMode: 'lighten', filter: 'drop-shadow(0 0 6px rgba(0,212,255,0.3))' }} />
+    <header className="sticky top-0 z-50 bg-paper/80 backdrop-blur-xl border-b border-rule">
+      <nav className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          aria-label="Ana Sayfa"
+          className="inline-flex items-center shrink-0 transition-transform hover:scale-105"
+        >
+          <img
+            src="/brand-logo.png"
+            alt="CICA"
+            width={36}
+            height={40}
+            className="h-10 w-auto object-contain drop-shadow-[0_0_10px_rgba(255,123,28,0.35)]"
+          />
         </Link>
 
-        {/* Desktop nav */}
-        <ul className="hidden md:flex gap-8">
-          {links[locale].map(l => (
-            <li key={l.href}>
-              <Link href={l.href} onClick={e => handleClick(e, l.section)}
-                className="font-mono text-[11px] tracking-[3px] text-[rgba(232,244,248,0.45)] hover:text-accent transition-colors duration-300 relative group">
-                {l.label}
-                <span className="absolute -bottom-1 left-0 w-0 h-px bg-accent shadow-neon-sm group-hover:w-full transition-all duration-300" />
-              </Link>
-            </li>
-          ))}
+        {/* Clean nav links with subtle neon active underline */}
+        <ul className="hidden md:flex items-center gap-7">
+          {navLinks[locale].map((l) => {
+            const active = isActive(l.href)
+            return (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  className={`relative text-sm py-1 transition-colors ${
+                    active
+                      ? 'text-accent font-semibold after:content-[""] after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-[2px] after:rounded-full after:bg-accent after:shadow-[0_0_10px_var(--neon-orange)]'
+                      : 'text-ink-secondary hover:text-ink font-medium'
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
 
-        <div className="flex items-center gap-3">
-          {/* Dil seçici */}
-          <div className="flex items-center gap-3 font-mono text-[11px] tracking-[2px]">
-            <div className="flex items-center gap-1.5">
-              {locale === 'tr' && <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shadow-neon-sm" />}
-              <button onClick={() => setLocale('tr')}
-                className={`transition-colors duration-200 ${locale === 'tr' ? 'text-accent' : 'text-[rgba(232,244,248,0.3)] hover:text-[rgba(232,244,248,0.6)]'}`}>
-                TR
-              </button>
-            </div>
-            <span className="text-[rgba(232,244,248,0.2)]">/</span>
-            <div className="flex items-center gap-1.5">
-              <button onClick={() => setLocale('en')}
-                className={`transition-colors duration-200 ${locale === 'en' ? 'text-accent' : 'text-[rgba(232,244,248,0.3)] hover:text-[rgba(232,244,248,0.6)]'}`}>
-                EN
-              </button>
-              {locale === 'en' && <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shadow-neon-sm" />}
-            </div>
-          </div>
-
-          {/* Hamburger - sadece mobil */}
+        {/* Locale + Theme */}
+        <div className="flex items-center gap-2">
           <button
-            className="md:hidden flex flex-col gap-[5px] p-2"
-            onClick={() => setMenuOpen(o => !o)}
+            type="button"
+            onClick={() => setLocale(locale === 'tr' ? 'en' : 'tr')}
+            aria-label="Dil değiştir"
+            title={locale === 'tr' ? 'Switch to English' : "Türkçe'ye geç"}
+            className="px-2.5 py-1.5 rounded-lg bg-card border border-rule text-ink-secondary hover:text-accent hover:border-orange-500/45 hover:shadow-[0_0_14px_-4px_var(--neon-orange)] transition-all font-mono text-xs font-semibold uppercase"
           >
-            <span className={`w-5 h-px bg-accent transition-all duration-300 ${menuOpen ? 'rotate-45 translate-y-[6px]' : ''}`} />
-            <span className={`w-5 h-px bg-accent transition-all duration-300 ${menuOpen ? 'opacity-0' : ''}`} />
-            <span className={`w-5 h-px bg-accent transition-all duration-300 ${menuOpen ? '-rotate-45 -translate-y-[6px]' : ''}`} />
+            {locale === 'tr' ? 'EN' : 'TR'}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Açık tema' : 'Koyu tema'}
+            title={theme === 'dark' ? 'Açık tema' : 'Koyu tema'}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-card border border-rule text-ink-secondary hover:border-orange-500/45 hover:shadow-[0_0_14px_-4px_var(--neon-orange)] transition-all"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.65)]" />
+            ) : (
+              <Moon className="w-4 h-4 text-orange-600 drop-shadow-[0_0_6px_rgba(255,90,0,0.4)]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label={menuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg bg-card border border-rule text-ink-secondary hover:text-ink"
+          >
+            {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </nav>
 
-      {/* Mobil menü */}
       {menuOpen && (
-        <div className="fixed top-16 left-0 right-0 z-40 bg-[rgba(2,11,20,0.97)] border-b border-[rgba(0,212,255,0.12)] md:hidden">
-          {links[locale].map(l => (
-            <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)}
-              className="block px-8 py-4 font-mono text-[11px] tracking-[3px] text-[rgba(232,244,248,0.45)] hover:text-accent hover:bg-[rgba(0,212,255,0.03)] transition-all border-b border-[rgba(0,212,255,0.06)]">
-              {l.label}
-            </Link>
-          ))}
+        <div className="md:hidden border-t border-rule bg-paper/95 backdrop-blur-xl">
+          <div className="max-w-5xl mx-auto px-6 py-3 flex flex-col gap-1">
+            {navLinks[locale].map((l) => {
+              const active = isActive(l.href)
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={`px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-accent-soft text-accent'
+                      : 'text-ink-secondary hover:text-ink hover:bg-elevated'
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              )
+            })}
+          </div>
         </div>
       )}
-    </>
+    </header>
   )
 }

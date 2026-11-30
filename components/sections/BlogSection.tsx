@@ -1,49 +1,183 @@
 'use client'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { ArrowUpRight, Calendar, Clock, Search } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
-import { formatDate } from '@/lib/utils'
+import { estimateReadingTime, formatDate } from '@/lib/utils'
 import { useLocale } from '@/app/providers'
+import type { BlogPost } from '@/lib/supabase'
 
-type BlogPost = { id: string; slug: string; title: string; excerpt: string; content: string; tags: string[]; published: boolean; published_at: string; cover_image: string }
+type Props = {
+  posts: BlogPost[]
+  showAllLink?: boolean
+  enableFilter?: boolean
+}
 
-export default function BlogSection({ posts }: { posts: BlogPost[] }) {
+export default function BlogSection({
+  posts,
+  showAllLink = false,
+  enableFilter = false,
+}: Props) {
   const { locale } = useLocale()
-  const t = (tr: string, en: string) => locale === 'en' ? en : tr
+  const [query, setQuery] = useState('')
+  const [selectedTag, setSelectedTag] = useState<string | null>(null)
+  const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
+
+  const allTags = useMemo(() => {
+    const set = new Set<string>()
+    posts.forEach((p) => (p.tags || []).forEach((tag) => set.add(tag)))
+    return Array.from(set).slice(0, 12)
+  }, [posts])
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return posts.filter((p) => {
+      if (selectedTag && !(p.tags || []).includes(selectedTag)) return false
+      if (!q) return true
+      const title = (locale === 'en' ? p.title_en || p.title : p.title).toLowerCase()
+      const excerpt = (locale === 'en' ? p.excerpt_en || p.excerpt : p.excerpt || '').toLowerCase()
+      return title.includes(q) || excerpt.includes(q)
+    })
+  }, [posts, query, selectedTag, locale])
 
   return (
-    <section id="blog" className="relative z-10 px-6 md:px-20 py-24">
-      <SectionHeader index={t('003 — BLOG', '003 — BLOG')} title={t('Son Yazılar', 'Latest Posts')} />
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {posts.map(p => (
-          <Link href={`/blog/${p.slug}`} key={p.id}
-            className="border border-[rgba(0,212,255,0.15)] bg-[rgba(0,212,255,0.01)] hover:border-[rgba(0,212,255,0.45)] hover:-translate-y-1 transition-all duration-300 group block clip-cyber overflow-hidden">
-            <div className="h-44 bg-[#030e1a] relative overflow-hidden">
-              {p.cover_image
-                ? <img src={p.cover_image} alt={p.title} className="w-full h-full object-cover opacity-70 group-hover:opacity-90 group-hover:scale-105 transition-all duration-500" />
-                : <div className="w-full h-full cyber-grid-bg flex items-center justify-center">
-                    <span className="font-mono text-[10px] tracking-[4px] text-accent opacity-20">{p.title}</span>
+    <section className="max-w-5xl mx-auto px-6 py-20 border-t border-rule">
+      <SectionHeader
+        index="Blog"
+        title={t('Yazılar & Notlar', 'Writing & Notes')}
+        subtitle={t(
+          'Siber güvenlik, web geliştirme ve öğrendiklerim üzerine yazılar.',
+          'Notes on security, web development, and things I learn along the way.'
+        )}
+        tone="violet"
+        actionHref={showAllLink ? '/blog' : undefined}
+        actionLabel={showAllLink ? t('Tüm Yazılar', 'All Posts') : undefined}
+      />
+
+      {enableFilter && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-8">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('Yazılarda ara...', 'Search articles...')}
+              className="w-full rounded-xl bg-card border border-rule-strong pl-10 pr-4 py-2 text-sm text-ink placeholder:text-ink-muted outline-none focus:border-accent"
+            />
+          </div>
+
+          {allTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedTag(null)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                  selectedTag === null
+                    ? 'btn-neon border-transparent'
+                    : 'bg-card text-ink-secondary border-rule hover:border-cyan-500/40'
+                }`}
+              >
+                {t('Tümü', 'All')}
+              </button>
+              {allTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
+                  className={`px-3 py-1.5 rounded-lg font-mono text-xs border transition-all ${
+                    selectedTag === tag
+                      ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/45 shadow-[0_0_14px_-4px_var(--neon-cyan)]'
+                      : 'bg-card text-ink-secondary border-rule hover:border-cyan-500/40'
+                  }`}
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {filtered.length > 0 ? (
+        <div className="grid md:grid-cols-2 gap-6">
+          {filtered.map((p) => {
+            const title = locale === 'en' ? p.title_en || p.title : p.title
+            const excerpt = locale === 'en' ? p.excerpt_en || p.excerpt : p.excerpt
+            const content = locale === 'en' ? p.content_en || p.content : p.content
+            const readMins = estimateReadingTime(content)
+
+            return (
+              <Link
+                key={p.id}
+                href={`/blog/${p.slug}`}
+                className="group card-elevated card-neon-cyan rounded-2xl overflow-hidden flex flex-col hover:-translate-y-1"
+              >
+                {p.cover_image ? (
+                  <div className="aspect-[16/9] overflow-hidden border-b border-rule">
+                    <img
+                      src={p.cover_image}
+                      alt={title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                    />
                   </div>
-              }
-              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(2,11,20,0.7)] to-transparent" />
-            </div>
-            <div className="p-6">
-              <div className="flex flex-wrap gap-2 mb-4">
-                {p.tags.slice(0,3).map(tag => (
-                  <span key={tag} className="font-mono text-[8px] tracking-[2px] px-2.5 py-1 border border-[rgba(0,212,255,0.2)] text-accent opacity-70">{tag}</span>
-                ))}
-              </div>
-              <h3 className="font-orbitron text-base text-[#e8f4f8] mb-3 group-hover:text-accent transition-colors">{p.title}</h3>
-              <p className="text-sm text-[rgba(232,244,248,0.45)] leading-relaxed mb-6">{p.excerpt}</p>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[9px] text-[rgba(232,244,248,0.25)] tracking-[2px]">{p.published_at ? formatDate(p.published_at) : ''}</span>
-                <span className="font-mono text-[10px] text-accent opacity-0 group-hover:opacity-100 transition-opacity">{t('OKU →', 'READ →')}</span>
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
-      {posts.length === 0 && (
-        <p className="font-mono text-sm text-[rgba(232,244,248,0.3)] text-center py-16">{t('// Henüz yazı yok', '// No posts yet')}</p>
+                ) : (
+                  <div className="h-1.5 w-full bg-gradient-to-r from-cyan-400 via-sky-500 to-orange-500" />
+                )}
+
+                <div className="p-6 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted mb-3">
+                      {p.published_at && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-cyan-500" />
+                          {formatDate(p.published_at, locale)}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-orange-500" />
+                        {readMins} {t('dk okuma', 'min read')}
+                      </span>
+                    </div>
+
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-display text-lg font-bold text-ink group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors leading-snug">
+                        {title}
+                      </h3>
+                      <ArrowUpRight className="w-4 h-4 text-ink-muted group-hover:text-cyan-500 shrink-0 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </div>
+
+                    {excerpt && (
+                      <p className="text-sm text-ink-secondary leading-relaxed mt-2 line-clamp-2">
+                        {excerpt}
+                      </p>
+                    )}
+                  </div>
+
+                  {p.tags && p.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-5 pt-4 border-t border-rule">
+                      {p.tags.slice(0, 4).map((tag) => (
+                        <span
+                          key={tag}
+                          className="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="card-elevated rounded-2xl py-14 text-center">
+          <p className="text-sm text-ink-muted">
+            {t('Henüz yazı bulunmuyor.', 'No articles published yet.')}
+          </p>
+        </div>
       )}
     </section>
   )
