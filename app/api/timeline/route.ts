@@ -33,11 +33,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Başlık zorunlu' }, { status: 400 })
   }
 
-  const { data, error } = await supabaseAdmin
+  let { data, error } = await supabaseAdmin
     .from('timeline_items')
     .insert(payload)
     .select()
     .single()
+
+  if (error && error.message.includes('organization_en')) {
+    const { organization_en: _ignored, ...rest } = payload
+    const retry = await supabaseAdmin
+      .from('timeline_items')
+      .insert(rest)
+      .select()
+      .single()
+    data = retry.data
+    error = retry.error
+  }
+
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   await logAudit({

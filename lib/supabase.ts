@@ -75,6 +75,7 @@ export type TimelineItem = {
   title: string
   title_en: string
   organization: string
+  organization_en?: string
   period: string
   description: string
   description_en: string

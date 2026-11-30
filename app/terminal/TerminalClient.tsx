@@ -223,8 +223,10 @@ export default function TerminalClient({
         timeline.length > 0
           ? timeline.map((item) => {
               const title = locale === 'en' ? item.title_en || item.title : item.title
+              const org =
+                locale === 'en' ? item.organization_en || item.organization : item.organization
               return {
-                text: `[${item.period || '—'}] ${title}${item.organization ? ` @ ${item.organization}` : ''}`,
+                text: `[${item.period || '—'}] ${title}${org ? ` @ ${org}` : ''}`,
                 tone: 'normal' as const,
               }
             })

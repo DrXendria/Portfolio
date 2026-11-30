@@ -19,6 +19,7 @@ const empty = (): Partial<TimelineItem> => ({
   title: '',
   title_en: '',
   organization: '',
+  organization_en: '',
   period: '',
   description: '',
   description_en: '',
@@ -168,7 +169,6 @@ export default function AdminTimeline() {
             </div>
             <Input
               label="Dönem / Tarih"
-              placeholder="2022 – 2026"
               value={editing.period || ''}
               onChange={(e) => setEditing((p) => ({ ...p!, period: e.target.value }))}
             />
@@ -177,24 +177,28 @@ export default function AdminTimeline() {
           <div className="grid sm:grid-cols-2 gap-4">
             <Input
               label="Başlık (TR)"
-              placeholder="Bilgisayar Mühendisliği (Lisans)"
               value={editing.title || ''}
               onChange={(e) => setEditing((p) => ({ ...p!, title: e.target.value }))}
             />
             <Input
               label="Başlık (EN)"
-              placeholder="B.Sc. in Computer Engineering"
               value={editing.title_en || ''}
               onChange={(e) => setEditing((p) => ({ ...p!, title_en: e.target.value }))}
             />
           </div>
 
-          <Input
-            label="Kurum / Üniversite / Platform"
-            placeholder="Pamukkale Üniversitesi"
-            value={editing.organization || ''}
-            onChange={(e) => setEditing((p) => ({ ...p!, organization: e.target.value }))}
-          />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Input
+              label="Kurum / Okul (TR)"
+              value={editing.organization || ''}
+              onChange={(e) => setEditing((p) => ({ ...p!, organization: e.target.value }))}
+            />
+            <Input
+              label="Kurum / Okul (EN)"
+              value={editing.organization_en || ''}
+              onChange={(e) => setEditing((p) => ({ ...p!, organization_en: e.target.value }))}
+            />
+          </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <Textarea
@@ -213,7 +217,6 @@ export default function AdminTimeline() {
 
           <Input
             label="Sertifika / Bağlantı URL (Opsiyonel)"
-            placeholder="https://..."
             value={editing.url || ''}
             onChange={(e) => setEditing((p) => ({ ...p!, url: e.target.value }))}
           />

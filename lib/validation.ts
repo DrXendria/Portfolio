@@ -206,6 +206,7 @@ export function pickTimelineFields(body: any) {
     title: cleanString(body?.title, 200),
     title_en: cleanString(body?.title_en, 200),
     organization: cleanString(body?.organization, 200),
+    organization_en: cleanString(body?.organization_en, 200),
     period: cleanString(body?.period, 100),
     description: cleanString(body?.description, 2000),
     description_en: cleanString(body?.description_en, 2000),

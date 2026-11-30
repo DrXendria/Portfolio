@@ -63,6 +63,8 @@ export default function TimelineSection({ items }: { items: TimelineItem[] }) {
           const meta = typeMeta[item.type] || typeMeta.education
           const Icon = meta.icon
           const title = locale === 'en' ? item.title_en || item.title : item.title
+          const org =
+            locale === 'en' ? item.organization_en || item.organization : item.organization
           const desc =
             locale === 'en' ? item.description_en || item.description : item.description
 
@@ -86,8 +88,8 @@ export default function TimelineSection({ items }: { items: TimelineItem[] }) {
                 </div>
 
                 <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
-                {item.organization && (
-                  <p className="text-sm font-medium text-accent mt-0.5">{item.organization}</p>
+                {org && (
+                  <p className="text-sm font-medium text-accent mt-0.5">{org}</p>
                 )}
 
                 {desc && (

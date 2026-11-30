@@ -91,6 +91,7 @@ create table if not exists timeline_items (
   title text not null,
   title_en text default '',
   organization text default '',
+  organization_en text default '',
   period text default '',
   description text default '',
   description_en text default '',
