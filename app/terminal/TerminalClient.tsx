@@ -73,20 +73,12 @@ function getWelcomeLines(locale: 'tr' | 'en'): Line[] {
         text: 'CICA Portfolio CLI v1.0 — Type "help" to see available commands.',
         tone: 'accent',
       },
-      {
-        text: 'Commands: help · whoami · about · projects · blog · skills · timeline · contact · resume · theme · lang · clear',
-        tone: 'muted',
-      },
     ]
   }
   return [
     {
       text: 'CICA Portfolio CLI v1.0 — Komutları görmek için "help" yaz.',
       tone: 'accent',
-    },
-    {
-      text: 'Mevcut komutlar: help · whoami · about · projects · blog · skills · timeline · contact · resume · theme · lang · clear',
-      tone: 'muted',
     },
   ]
 }
@@ -418,30 +410,6 @@ export default function TerminalClient({
               />
             </form>
             <div ref={bottomRef} />
-          </div>
-
-          {/* Quick command chips */}
-          <div className="px-5 py-3 border-t border-white/10 bg-white/[0.02] flex flex-wrap gap-2">
-            {[
-              'help',
-              'whoami',
-              'projects',
-              'skills',
-              'timeline',
-              'blog',
-              'resume',
-              'lang',
-              'clear',
-            ].map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => runCommand(c)}
-                className="font-mono text-[11px] px-2.5 py-1 rounded bg-white/[0.05] hover:bg-orange-500/20 text-zinc-300 hover:text-orange-300 border border-white/10 transition-colors"
-              >
-                {c}
-              </button>
-            ))}
           </div>
         </div>
       </main>
