@@ -449,6 +449,7 @@ export default function AdminProjects() {
                   </div>
                   <p className="font-mono text-xs text-ink-muted mt-0.5 truncate">
                     {(p.tech_stack || []).join(' · ')}
+                    {(p.views ?? 0) > 0 ? ` · ${p.views} görüntülenme` : ''}
                   </p>
                 </div>
               </div>

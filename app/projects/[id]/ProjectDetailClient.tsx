@@ -1,6 +1,7 @@
 'use client'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ExternalLink, Github } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Eye, Github } from 'lucide-react'
 import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
 import { useLocale } from '@/app/providers'
@@ -10,7 +11,21 @@ type Props = { project: Project }
 
 export default function ProjectDetailClient({ project }: Props) {
   const { locale } = useLocale()
+  const [views, setViews] = useState<number>(project.views ?? 0)
   const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
+
+  useEffect(() => {
+    fetch('/api/views', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'project', id: project.id }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.views === 'number') setViews(d.views)
+      })
+      .catch(() => {})
+  }, [project.id])
 
   const title = locale === 'en' ? project.title_en || project.title : project.title
   const summary =
@@ -44,12 +59,23 @@ export default function ProjectDetailClient({ project }: Props) {
             <p className="text-lg text-ink-secondary leading-relaxed mt-4">{summary}</p>
           )}
 
+          {views > 0 && (
+            <p className="inline-flex items-center gap-1.5 text-xs text-ink-muted mt-4 tabular-nums">
+              <Eye className="w-3.5 h-3.5 text-cyan-500" />
+              {views} {t('görüntülenme', 'views')}
+            </p>
+          )}
+
           {project.tech_stack && project.tech_stack.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-6">
-              {project.tech_stack.map((tech) => (
+              {project.tech_stack.map((tech, idx) => (
                 <span
                   key={tech}
-                  className="font-mono text-xs px-3 py-1 rounded-md bg-elevated text-ink-secondary border border-rule"
+                  className={`font-mono text-xs px-3 py-1 rounded-md border ${
+                    idx % 2 === 0
+                      ? 'bg-orange-500/10 text-orange-600 dark:text-orange-300 border-orange-500/25'
+                      : 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/25'
+                  }`}
                 >
                   {tech}
                 </span>
@@ -63,7 +89,7 @@ export default function ProjectDetailClient({ project }: Props) {
                 href={project.live_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-5 py-2.5 text-sm font-medium transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl btn-neon px-5 py-2.5 text-sm font-medium transition-all"
               >
                 <ExternalLink className="w-4 h-4" />
                 {t('Canlıya Git', 'View Live')}
@@ -74,7 +100,7 @@ export default function ProjectDetailClient({ project }: Props) {
                 href={project.github_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-card border border-rule-strong text-ink hover:border-ink/40 px-5 py-2.5 text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-card border border-rule-strong text-ink hover:border-orange-500/50 px-5 py-2.5 text-sm font-medium transition-colors"
               >
                 <Github className="w-4 h-4 text-accent" />
                 GitHub

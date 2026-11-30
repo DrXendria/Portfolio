@@ -13,6 +13,7 @@ export type Project = {
   image_url: string
   featured: boolean
   order_index: number
+  views?: number
   created_at?: string
   updated_at?: string
 }
@@ -30,6 +31,7 @@ export type BlogPost = {
   published: boolean
   featured: boolean
   order_index?: number
+  views?: number
   published_at: string | null
   cover_image: string
   created_at?: string

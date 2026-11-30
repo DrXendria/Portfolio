@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react'
 import toast from 'react-hot-toast'
 import dynamic from 'next/dynamic'
-import { ArrowLeft, ChevronDown, ChevronUp, GripVertical, Plus, Upload, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, Eye, GripVertical, PenLine, Plus, Upload, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import { formatDate, slugify } from '@/lib/utils'
@@ -46,6 +46,7 @@ export default function AdminBlog() {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [activeLang, setActiveLang] = useState<'tr' | 'en'>('tr')
+  const [previewMode, setPreviewMode] = useState(false)
   const [tagsInput, setTagsInput] = useState('')
   const [dragId, setDragId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
@@ -104,6 +105,7 @@ export default function AdminBlog() {
     setTagsInput((post.tags || []).join(', '))
     setSlugTouched(isExisting)
     setActiveLang('tr')
+    setPreviewMode(false)
   }
 
   const uploadImage = async (file: File) => {
@@ -183,23 +185,98 @@ export default function AdminBlog() {
           {editing.id ? 'Yazıyı Düzenle' : 'Yeni Yazı'}
         </h1>
 
-        <div className="inline-flex rounded-md border border-rule bg-card p-0.5 mb-6">
-          {(['tr', 'en'] as const).map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              onClick={() => setActiveLang(lang)}
-              className={`px-4 py-1.5 rounded font-mono text-xs transition-colors ${
-                activeLang === lang
-                  ? 'bg-orange-600 text-white'
-                  : 'text-ink-secondary hover:text-ink'
-              }`}
-            >
-              {lang === 'tr' ? 'Türkçe' : 'English'}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="inline-flex rounded-md border border-rule bg-card p-0.5">
+            {(['tr', 'en'] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => setActiveLang(lang)}
+                className={`px-4 py-1.5 rounded font-mono text-xs transition-colors ${
+                  activeLang === lang
+                    ? 'bg-orange-600 text-white'
+                    : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                {lang === 'tr' ? 'Türkçe' : 'English'}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPreviewMode((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+              previewMode
+                ? 'border-accent bg-accent-soft text-accent'
+                : 'border-rule bg-card text-ink-secondary hover:text-ink'
+            }`}
+          >
+            {previewMode ? (
+              <>
+                <PenLine className="w-3.5 h-3.5" />
+                Düzenlemeye Dön
+              </>
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5" />
+                Taslak Önizle
+              </>
+            )}
+          </button>
         </div>
 
+        {previewMode ? (
+          <div className="rounded-2xl border border-rule bg-card p-6 sm:p-8 space-y-6">
+            {(editing.tags || []).length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {(editing.tags || []).map((tag) => (
+                  <span
+                    key={tag}
+                    className="font-mono text-xs px-2.5 py-1 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-tight">
+              {(activeLang === 'en' ? editing.title_en || editing.title : editing.title) ||
+                'Başlıksız Yazı'}
+            </h2>
+            {(activeLang === 'en' ? editing.excerpt_en || editing.excerpt : editing.excerpt) && (
+              <p className="text-base text-ink-secondary leading-relaxed">
+                {activeLang === 'en' ? editing.excerpt_en || editing.excerpt : editing.excerpt}
+              </p>
+            )}
+            {editing.cover_image && (
+              <div className="rounded-xl overflow-hidden border border-rule">
+                <img
+                  src={editing.cover_image}
+                  alt="cover preview"
+                  className="w-full h-auto max-h-[360px] object-cover"
+                />
+              </div>
+            )}
+            <div
+              className="prose-content pt-4 border-t border-rule"
+              dangerouslySetInnerHTML={{
+                __html:
+                  (activeLang === 'en'
+                    ? editing.content_en || editing.content
+                    : editing.content) || '<p>Henüz içerik yazılmadı.</p>',
+              }}
+            />
+            <div className="flex gap-3 pt-4 border-t border-rule">
+              <Button onClick={save} disabled={loading || uploading}>
+                {loading ? 'Kaydediliyor...' : 'Kaydet'}
+              </Button>
+              <Button variant="ghost" onClick={() => setPreviewMode(false)}>
+                Düzenlemeye Dön
+              </Button>
+            </div>
+          </div>
+        ) : (
         <div className="space-y-5">
           {activeLang === 'tr' ? (
             <>
@@ -351,6 +428,7 @@ export default function AdminBlog() {
             </Button>
           </div>
         </div>
+        )}
       </div>
     )
   }
@@ -471,6 +549,7 @@ export default function AdminBlog() {
                   </div>
                   <p className="font-mono text-xs text-ink-muted mt-0.5 truncate">
                     {p.published_at ? formatDate(p.published_at) : '—'} · /blog/{p.slug}
+                    {(p.views ?? 0) > 0 ? ` · ${p.views} görüntülenme` : ''}
                   </p>
                 </div>
               </div>

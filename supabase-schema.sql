@@ -16,6 +16,7 @@ create table if not exists projects (
   image_url text default '',
   featured boolean default false,
   order_index int default 0,
+  views int default 0,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -35,6 +36,7 @@ create table if not exists blog_posts (
   published boolean default false,
   featured boolean default false,
   order_index int default 0,
+  views int default 0,
   published_at timestamptz,
   created_at timestamptz default now(),
   updated_at timestamptz default now()

@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { ArrowUpRight, Check, Copy, Github, Linkedin, Mail, Send } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Github, KeyRound, Linkedin, Mail, Send, Shield } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
@@ -14,7 +14,7 @@ type Props = { config: SiteConfig }
 export default function ContactSection({ config }: Props) {
   const [form, setForm] = useState({ name: '', email: '', message: '', website: '' })
   const [loading, setLoading] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copiedKey, setCopiedKey] = useState<'email' | 'pgp' | null>(null)
   const { locale } = useLocale()
   const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
 
@@ -26,13 +26,16 @@ export default function ContactSection({ config }: Props) {
       : config.contact_desc ||
         'Bir proje, fikir ya da soru için bana her zaman yazabilirsin.'
 
-  const copyEmail = async () => {
-    if (!config.contact_email) return
+  const copyValue = async (text: string, which: 'email' | 'pgp') => {
     try {
-      await navigator.clipboard.writeText(config.contact_email)
-      setCopied(true)
-      toast.success(t('E-posta kopyalandı', 'Email copied'))
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(text)
+      setCopiedKey(which)
+      toast.success(
+        which === 'email'
+          ? t('E-posta kopyalandı', 'Email copied')
+          : t('PGP parmak izi kopyalandı', 'PGP fingerprint copied')
+      )
+      setTimeout(() => setCopiedKey(null), 2000)
     } catch {
       toast.error(t('Kopyalanamadı', 'Could not copy'))
     }
@@ -95,11 +98,11 @@ export default function ContactSection({ config }: Props) {
                 </a>
                 <button
                   type="button"
-                  onClick={copyEmail}
+                  onClick={() => copyValue(config.contact_email, 'email')}
                   aria-label={t('E-postayı kopyala', 'Copy email')}
                   className="p-1.5 rounded-lg text-ink-secondary hover:text-accent hover:bg-card transition-colors shrink-0"
                 >
-                  {copied ? (
+                  {copiedKey === 'email' ? (
                     <Check className="w-4 h-4 text-orange-500" />
                   ) : (
                     <Copy className="w-4 h-4" />
@@ -137,6 +140,57 @@ export default function ContactSection({ config }: Props) {
                 <ArrowUpRight className="w-4 h-4 text-ink-muted group-hover:text-cyan-500 transition-colors" />
               </a>
             )}
+
+            {config.pgp_fingerprint && (
+              <div className="rounded-xl bg-emerald-500/[0.08] border border-emerald-500/25 px-4 py-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    PGP Fingerprint
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {config.pgp_key_url && (
+                      <a
+                        href={config.pgp_key_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline"
+                      >
+                        Key ↗
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => copyValue(config.pgp_fingerprint, 'pgp')}
+                      aria-label="Copy PGP fingerprint"
+                      className="p-1 rounded text-ink-secondary hover:text-emerald-500"
+                    >
+                      {copiedKey === 'pgp' ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <p className="font-mono text-[11px] text-ink-secondary break-all">
+                  {config.pgp_fingerprint}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="pt-3 border-t border-rule flex items-center justify-between text-xs font-mono text-ink-muted">
+            <a
+              href="/.well-known/security.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-emerald-500 transition-colors"
+            >
+              <Shield className="w-3.5 h-3.5 text-emerald-500" />
+              security.txt
+            </a>
+            <span>RFC 9116</span>
           </div>
         </div>
 

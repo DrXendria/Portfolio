@@ -160,10 +160,18 @@ const ALLOWED_CONFIG_KEYS = new Set([
   'contact_email',
   'contact_linkedin',
   'contact_github',
+  'pgp_fingerprint',
+  'pgp_key_url',
   'cv_url',
 ])
 
-const URL_CONFIG_KEYS = new Set(['about_image', 'contact_linkedin', 'contact_github', 'cv_url'])
+const URL_CONFIG_KEYS = new Set([
+  'about_image',
+  'contact_linkedin',
+  'contact_github',
+  'pgp_key_url',
+  'cv_url',
+])
 
 export function validateConfigItems(body: unknown): { key: string; value: string }[] | null {
   if (!Array.isArray(body)) return null

@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
 import { validateMessagePayload } from '@/lib/validation'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { notifyNewContactMessage } from '@/lib/telegram'
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req.headers)
@@ -35,6 +36,10 @@ export async function POST(req: NextRequest) {
     .from('messages')
     .insert({ ...check.data, read: false })
   if (error) return NextResponse.json({ error: 'Failed to save message' }, { status: 500 })
+
+  // Best-effort instant Telegram notification (never fails the contact form)
+  await notifyNewContactMessage(check.data).catch(() => {})
+
   return NextResponse.json({ ok: true })
 }
 

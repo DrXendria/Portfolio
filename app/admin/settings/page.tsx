@@ -118,6 +118,8 @@ const fields = [
   { key: 'contact_email', label: 'E-posta', placeholder: 'mail@example.com' },
   { key: 'contact_linkedin', label: 'LinkedIn URL', placeholder: 'https://linkedin.com/in/...' },
   { key: 'contact_github', label: 'GitHub URL', placeholder: 'https://github.com/...' },
+  { key: 'pgp_fingerprint', label: 'PGP Fingerprint (Opsiyonel)', placeholder: 'XXXX XXXX XXXX XXXX ...' },
+  { key: 'pgp_key_url', label: 'PGP Public Key URL (Opsiyonel — security.txt içinde de görünür)', placeholder: 'https://keys.openpgp.org/...' },
 ]
 
 export default function AdminSettings() {

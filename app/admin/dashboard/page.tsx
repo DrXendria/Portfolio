@@ -1,63 +1,148 @@
 'use client'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, FolderKanban, Mail, MailWarning, PenSquare } from 'lucide-react'
+import toast from 'react-hot-toast'
+import {
+  ArrowUpRight,
+  Download,
+  Eye,
+  FolderKanban,
+  Mail,
+  MailWarning,
+  PenSquare,
+  Send,
+} from 'lucide-react'
+import Button from '@/components/ui/Button'
+
+type TopItem = { id: string; title: string; views: number; kind: 'Blog' | 'Proje' }
 
 export default function Dashboard() {
-  const [stats, setStats] = useState({ projects: 0, posts: 0, messages: 0, unread: 0 })
+  const [stats, setStats] = useState({
+    projects: 0,
+    posts: 0,
+    messages: 0,
+    unread: 0,
+    views: 0,
+  })
+  const [topItems, setTopItems] = useState<TopItem[]>([])
+  const [telegramReady, setTelegramReady] = useState<boolean | null>(null)
+  const [testingTg, setTestingTg] = useState(false)
+  const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
     Promise.all([
       fetch('/api/projects').then((r) => (r.ok ? r.json() : [])),
       fetch('/api/blog').then((r) => (r.ok ? r.json() : [])),
       fetch('/api/messages').then((r) => (r.ok ? r.json() : [])),
-    ]).then(([projects, posts, messages]) => {
+      fetch('/api/telegram/test').then((r) => (r.ok ? r.json() : { configured: false })),
+    ]).then(([projects, posts, messages, tg]) => {
       const pList = Array.isArray(projects) ? projects : []
       const bList = Array.isArray(posts) ? posts : []
       const mList = Array.isArray(messages) ? messages : []
+
+      const projectViews = pList.reduce((acc: number, p: any) => acc + (Number(p.views) || 0), 0)
+      const postViews = bList.reduce((acc: number, p: any) => acc + (Number(p.views) || 0), 0)
+
       setStats({
         projects: pList.length,
         posts: bList.length,
         messages: mList.length,
         unread: mList.filter((m: any) => !m.read).length,
+        views: projectViews + postViews,
       })
+
+      const combined: TopItem[] = [
+        ...pList.map((p: any) => ({
+          id: p.id,
+          title: p.title,
+          views: Number(p.views) || 0,
+          kind: 'Proje' as const,
+        })),
+        ...bList.map((b: any) => ({
+          id: b.id,
+          title: b.title,
+          views: Number(b.views) || 0,
+          kind: 'Blog' as const,
+        })),
+      ]
+        .filter((i) => i.views > 0)
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 5)
+
+      setTopItems(combined)
+      setTelegramReady(Boolean(tg?.configured))
     })
   }, [])
+
+  const sendTelegramTest = async () => {
+    setTestingTg(true)
+    try {
+      const res = await fetch('/api/telegram/test', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) toast.success('Telegram test bildirimi gönderildi!')
+      else toast.error(data.error || 'Telegram testi başarısız')
+    } catch {
+      toast.error('Bağlantı hatası')
+    }
+    setTestingTg(false)
+  }
+
+  const downloadBackup = async () => {
+    setDownloading(true)
+    try {
+      const res = await fetch('/api/backup')
+      if (!res.ok) throw new Error()
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      toast.success('JSON yedeği indirildi')
+    } catch {
+      toast.error('Yedek indirilemedi')
+    }
+    setDownloading(false)
+  }
 
   const cards = [
     { label: 'Projeler', value: stats.projects, href: '/admin/projects', icon: FolderKanban, highlight: false },
     { label: 'Yazılar', value: stats.posts, href: '/admin/blog', icon: PenSquare, highlight: false },
     { label: 'Toplam Mesaj', value: stats.messages, href: '/admin/messages', icon: Mail, highlight: false },
     { label: 'Okunmamış', value: stats.unread, href: '/admin/messages', icon: MailWarning, highlight: stats.unread > 0 },
+    { label: 'Görüntülenme', value: stats.views, href: '/admin/blog', icon: Eye, highlight: stats.views > 0 },
   ]
 
   const quickLinks = [
-    { href: '/admin/projects', label: 'Yeni Proje Ekle / Yönet' },
+    { href: '/admin/projects', label: 'Yeni Proje Ekle / Sırala' },
     { href: '/admin/blog', label: 'Yeni Blog Yazısı Yaz' },
     { href: '/admin/skills', label: 'Yetenek & Kategori Düzenle' },
-    { href: '/admin/settings', label: 'Site Ayarlarını Güncelle' },
+    { href: '/admin/settings', label: 'Site Ayarları, Konum & PGP' },
     { href: '/admin/cv', label: 'CV Dosyasını Güncelle' },
   ]
 
   return (
     <div className="p-6 sm:p-8 max-w-5xl">
       <p className="font-mono text-xs uppercase tracking-widest text-ink-muted mb-1">Overview</p>
-      <h1 className="font-serif text-3xl text-ink mb-8">Dashboard</h1>
+      <h1 className="font-display text-3xl font-bold text-ink mb-8">Dashboard</h1>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
         {cards.map((c) => {
           const Icon = c.icon
           return (
             <Link
               key={c.label}
               href={c.href}
-              className="rounded-lg border border-rule bg-card p-5 hover:border-rule-strong transition-colors"
+              className="rounded-xl border border-rule bg-card p-5 hover:border-rule-strong transition-colors"
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="font-mono text-xs text-ink-muted">{c.label}</span>
+                <span className="font-mono text-[11px] text-ink-muted">{c.label}</span>
                 <Icon className="w-4 h-4 text-ink-muted" />
               </div>
-              <div className={`font-serif text-3xl ${c.highlight ? 'text-accent' : 'text-ink'}`}>
+              <div className={`font-display text-3xl font-bold ${c.highlight ? 'text-accent' : 'text-ink'}`}>
                 {c.value}
               </div>
             </Link>
@@ -65,21 +150,94 @@ export default function Dashboard() {
         })}
       </div>
 
-      <div className="rounded-lg border border-rule bg-card p-6 max-w-lg">
-        <h2 className="font-serif text-xl text-ink mb-4">Hızlı Erişim</h2>
-        <div className="divide-y divide-rule">
-          {quickLinks.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="flex items-center justify-between py-3 text-sm text-ink-secondary hover:text-accent transition-colors group"
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="rounded-xl border border-rule bg-card p-6">
+          <h2 className="font-display text-lg font-bold text-ink mb-4">Hızlı Erişim</h2>
+          <div className="divide-y divide-rule">
+            {quickLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="flex items-center justify-between py-3 text-sm text-ink-secondary hover:text-accent transition-colors group"
+              >
+                <span>{l.label}</span>
+                <ArrowUpRight className="w-4 h-4 text-ink-muted group-hover:text-accent transition-colors" />
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          {/* Telegram Notification Status + Test */}
+          <div className="rounded-xl border border-rule bg-card p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-ink">Telegram Bildirimleri</h2>
+              <span
+                className={`font-mono text-[11px] px-2.5 py-0.5 rounded-full border ${
+                  telegramReady
+                    ? 'text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
+                    : 'text-ink-muted border-rule bg-elevated'
+                }`}
+              >
+                {telegramReady === null ? '...' : telegramReady ? 'Aktif' : 'Tanımlı Değil'}
+              </span>
+            </div>
+            <p className="text-xs text-ink-secondary leading-relaxed">
+              İletişim formundan yeni mesaj geldiğinde anında Telegram&apos;a bildirim düşer.
+              {!telegramReady && ' (.env / Vercel: TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID)'}
+            </p>
+            <Button
+              size="sm"
+              variant="accent"
+              onClick={sendTelegramTest}
+              disabled={testingTg || !telegramReady}
             >
-              <span>{l.label}</span>
-              <ArrowUpRight className="w-4 h-4 text-ink-muted group-hover:text-accent transition-colors" />
-            </Link>
-          ))}
+              <Send className="w-3.5 h-3.5" />
+              {testingTg ? 'Gönderiliyor...' : 'Test Bildirimi Gönder'}
+            </Button>
+          </div>
+
+          {/* JSON Backup */}
+          <div className="rounded-xl border border-rule bg-card p-6 space-y-3">
+            <h2 className="font-display text-lg font-bold text-ink">Veri Yedekleme</h2>
+            <p className="text-xs text-ink-secondary leading-relaxed">
+              Tüm projeler, yazılar, yetenekler, mesajlar ve site ayarlarını tek JSON dosyası
+              olarak indir.
+            </p>
+            <Button size="sm" variant="ghost" onClick={downloadBackup} disabled={downloading}>
+              <Download className="w-3.5 h-3.5" />
+              {downloading ? 'Hazırlanıyor...' : 'JSON Yedeği İndir'}
+            </Button>
+          </div>
         </div>
       </div>
+
+      {topItems.length > 0 && (
+        <div className="mt-6 rounded-xl border border-rule bg-card p-6">
+          <h2 className="font-display text-lg font-bold text-ink mb-4">
+            En Çok Görüntülenenler
+          </h2>
+          <div className="divide-y divide-rule">
+            {topItems.map((item) => (
+              <div
+                key={`${item.kind}-${item.id}`}
+                className="py-2.5 flex items-center justify-between gap-4 text-sm"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-rule text-ink-muted shrink-0">
+                    {item.kind}
+                  </span>
+                  <span className="text-ink truncate">{item.title}</span>
+                </div>
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-accent tabular-nums shrink-0">
+                  <Eye className="w-3.5 h-3.5" />
+                  {item.views}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
