@@ -1,5 +1,7 @@
 'use client'
+import { Download, FileText } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
+import Button from '@/components/ui/Button'
 import { useLocale } from '@/app/providers'
 import type { SiteConfig } from '@/lib/supabase'
 
@@ -47,8 +49,10 @@ export default function AboutSection({ config, showAllLink = false }: Props) {
         index={t('Hakkımda', 'About')}
         title={t('Kısaca Ben', 'A Bit About Me')}
         tone="orange"
-        actionHref={showAllLink ? '/about' : undefined}
-        actionLabel={showAllLink ? t('Devamını Oku', 'Read More') : undefined}
+        actionHref={showAllLink ? '/about' : '/resume'}
+        actionLabel={
+          showAllLink ? t('Devamını Oku', 'Read More') : t('Özgeçmiş / CV', 'Resume / CV')
+        }
       />
 
       <div className="grid md:grid-cols-12 gap-6 items-stretch">
@@ -79,6 +83,45 @@ export default function AboutSection({ config, showAllLink = false }: Props) {
           </div>
         )}
       </div>
+
+      {!showAllLink && (
+        <div className="mt-6 card-elevated card-neon rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5 text-accent" />
+            </div>
+            <div>
+              <p className="font-display font-bold text-ink text-sm sm:text-base">
+                {t('Özgeçmiş (CV)', 'Curriculum Vitae (Resume)')}
+              </p>
+              <p className="text-xs sm:text-sm text-ink-muted">
+                {t(
+                  'Güncel özgeçmişimi tarayıcıda görüntüleyebilir veya PDF olarak indirebilirsin.',
+                  'View my latest resume in the browser or download it as a PDF.'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button href="/resume" size="sm">
+              <FileText className="w-3.5 h-3.5" />
+              {t('Özgeçmişi Görüntüle', 'View Resume')}
+            </Button>
+            {config.cv_url && (
+              <a
+                href={config.cv_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rule bg-card hover:border-orange-500/45 text-xs sm:text-sm font-medium text-ink-secondary hover:text-accent transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {t('PDF İndir', 'Download PDF')}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

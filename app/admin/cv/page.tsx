@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { ExternalLink, Upload } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
-import { createBrowserSupabase } from '@/lib/supabase-browser'
+import { uploadMediaFile } from '@/lib/upload-client'
 
 export default function AdminCV() {
   const [url, setUrl] = useState('')
@@ -25,17 +25,11 @@ export default function AdminCV() {
   const uploadPdf = async (file: File) => {
     setUploading(true)
     try {
-      const supabase = createBrowserSupabase()
-      const fileName = `cv/resume-${Date.now()}.pdf`
-      const { error } = await supabase.storage
-        .from('images')
-        .upload(fileName, file, { upsert: true, contentType: 'application/pdf' })
-      if (error) throw error
-      const { data } = supabase.storage.from('images').getPublicUrl(fileName)
-      setUrl(data.publicUrl)
+      const publicUrl = await uploadMediaFile(file, 'cv')
+      setUrl(publicUrl)
       toast.success('CV yüklendi — kaydetmeyi unutma')
-    } catch {
-      toast.error('PDF yüklenemedi (URL ile manuel ekleyebilirsin)')
+    } catch (err: any) {
+      toast.error(err?.message || 'PDF yüklenemedi (URL ile manuel ekleyebilirsin)')
     }
     setUploading(false)
   }

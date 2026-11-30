@@ -5,7 +5,7 @@ import { Clock, Search, Upload, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
-import { createBrowserSupabase } from '@/lib/supabase-browser'
+import { uploadMediaFile } from '@/lib/upload-client'
 import { formatTimezoneLocation } from '@/lib/utils'
 
 const FALLBACK_TIMEZONES = [
@@ -172,18 +172,11 @@ export default function AdminSettings() {
   const uploadPhoto = async (file: File) => {
     setUploading(true)
     try {
-      const supabase = createBrowserSupabase()
-      const ext = file.name.split('.').pop() || 'png'
-      const fileName = `about/profile-${Date.now()}.${ext}`
-      const { error } = await supabase.storage
-        .from('images')
-        .upload(fileName, file, { upsert: true })
-      if (error) throw error
-      const { data } = supabase.storage.from('images').getPublicUrl(fileName)
-      setConfig((c) => ({ ...c, about_image: data.publicUrl }))
+      const publicUrl = await uploadMediaFile(file, 'about')
+      setConfig((c) => ({ ...c, about_image: publicUrl }))
       toast.success('Fotoğraf yüklendi')
-    } catch {
-      toast.error('Fotoğraf yüklenemedi')
+    } catch (err: any) {
+      toast.error(err?.message || 'Fotoğraf yüklenemedi')
     }
     setUploading(false)
   }

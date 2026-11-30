@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Eye, GripVertical, PenLine, Plus, Up
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import { formatDate, slugify } from '@/lib/utils'
-import { createBrowserSupabase } from '@/lib/supabase-browser'
+import { uploadMediaFile } from '@/lib/upload-client'
 import type { BlogPost } from '@/lib/supabase'
 
 const RichEditor = dynamic(() => import('@/components/admin/RichEditor'), {
@@ -111,18 +111,11 @@ export default function AdminBlog() {
   const uploadImage = async (file: File) => {
     setUploading(true)
     try {
-      const supabase = createBrowserSupabase()
-      const ext = file.name.split('.').pop() || 'png'
-      const fileName = `blog/${Date.now()}.${ext}`
-      const { error } = await supabase.storage
-        .from('images')
-        .upload(fileName, file, { upsert: true })
-      if (error) throw error
-      const { data } = supabase.storage.from('images').getPublicUrl(fileName)
-      setEditing((p) => ({ ...p!, cover_image: data.publicUrl }))
+      const publicUrl = await uploadMediaFile(file, 'blog')
+      setEditing((p) => ({ ...p!, cover_image: publicUrl }))
       toast.success('Görsel yüklendi')
-    } catch {
-      toast.error('Görsel yüklenemedi')
+    } catch (err: any) {
+      toast.error(err?.message || 'Görsel yüklenemedi')
     }
     setUploading(false)
   }

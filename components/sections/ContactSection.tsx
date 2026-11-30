@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { ArrowUpRight, Check, Copy, Github, KeyRound, Linkedin, Mail, Send, Shield } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Github, KeyRound, Linkedin, Mail, Send } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
@@ -178,19 +178,6 @@ export default function ContactSection({ config }: Props) {
                 </p>
               </div>
             )}
-          </div>
-
-          <div className="pt-3 border-t border-rule flex items-center justify-between text-xs font-mono text-ink-muted">
-            <a
-              href="/.well-known/security.txt"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-emerald-500 transition-colors"
-            >
-              <Shield className="w-3.5 h-3.5 text-emerald-500" />
-              security.txt
-            </a>
-            <span>RFC 9116</span>
           </div>
         </div>
 

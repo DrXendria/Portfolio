@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, Moon, Sun, X } from 'lucide-react'
+import { Menu, Moon, Sun, Terminal, X } from 'lucide-react'
 import { useLocale, useTheme } from '@/app/providers'
 
 const navLinks = {
@@ -73,8 +73,21 @@ export default function Navbar() {
           })}
         </ul>
 
-        {/* Locale + Theme */}
+        {/* Terminal + Locale + Theme */}
         <div className="flex items-center gap-2">
+          <Link
+            href="/terminal"
+            aria-label="Terminal"
+            title={locale === 'tr' ? 'İnteraktif Terminal' : 'Interactive Terminal'}
+            className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all ${
+              isActive('/terminal')
+                ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-500 dark:text-cyan-400 shadow-[0_0_14px_-4px_rgba(6,182,212,0.7)]'
+                : 'bg-card border-rule text-ink-secondary hover:text-cyan-500 hover:border-cyan-500/45 hover:shadow-[0_0_14px_-4px_rgba(6,182,212,0.5)]'
+            }`}
+          >
+            <Terminal className="w-4 h-4" />
+          </Link>
+
           <button
             type="button"
             onClick={() => setLocale(locale === 'tr' ? 'en' : 'tr')}
@@ -130,6 +143,17 @@ export default function Navbar() {
                 </Link>
               )
             })}
+            <Link
+              href="/terminal"
+              className={`px-3 py-2.5 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors ${
+                isActive('/terminal')
+                  ? 'bg-cyan-500/15 text-cyan-500 dark:text-cyan-400'
+                  : 'text-ink-secondary hover:text-ink hover:bg-elevated'
+              }`}
+            >
+              <Terminal className="w-4 h-4" />
+              Terminal
+            </Link>
           </div>
         </div>
       )}

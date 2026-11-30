@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
 import { slugify } from '@/lib/utils'
-import { createBrowserSupabase } from '@/lib/supabase-browser'
+import { uploadMediaFile } from '@/lib/upload-client'
 import type { Project } from '@/lib/supabase'
 
 const empty = (): Partial<Project> => ({
@@ -106,18 +106,11 @@ export default function AdminProjects() {
   const uploadImage = async (file: File) => {
     setUploading(true)
     try {
-      const supabase = createBrowserSupabase()
-      const ext = file.name.split('.').pop() || 'png'
-      const fileName = `projects/${Date.now()}.${ext}`
-      const { error } = await supabase.storage
-        .from('images')
-        .upload(fileName, file, { upsert: true })
-      if (error) throw error
-      const { data } = supabase.storage.from('images').getPublicUrl(fileName)
-      setEditing((p) => ({ ...p!, image_url: data.publicUrl }))
+      const publicUrl = await uploadMediaFile(file, 'projects')
+      setEditing((p) => ({ ...p!, image_url: publicUrl }))
       toast.success('Görsel yüklendi')
-    } catch {
-      toast.error('Görsel yüklenemedi')
+    } catch (err: any) {
+      toast.error(err?.message || 'Görsel yüklenemedi')
     }
     setUploading(false)
   }
@@ -125,25 +118,18 @@ export default function AdminProjects() {
   const uploadGalleryImages = async (files: FileList) => {
     setUploading(true)
     try {
-      const supabase = createBrowserSupabase()
       const uploadedUrls: string[] = []
       for (const file of Array.from(files)) {
-        const ext = file.name.split('.').pop() || 'png'
-        const fileName = `projects/gallery-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
-        const { error } = await supabase.storage
-          .from('images')
-          .upload(fileName, file, { upsert: true })
-        if (error) throw error
-        const { data } = supabase.storage.from('images').getPublicUrl(fileName)
-        uploadedUrls.push(data.publicUrl)
+        const publicUrl = await uploadMediaFile(file, 'projects')
+        uploadedUrls.push(publicUrl)
       }
       setEditing((p) => ({
         ...p!,
         gallery: [...(p?.gallery || []), ...uploadedUrls],
       }))
       toast.success(`${uploadedUrls.length} galeri görseli yüklendi`)
-    } catch {
-      toast.error('Galeri görseli yüklenemedi')
+    } catch (err: any) {
+      toast.error(err?.message || 'Galeri görseli yüklenemedi')
     }
     setUploading(false)
   }

@@ -13,10 +13,17 @@ import type {
   TimelineItem,
 } from '@/lib/supabase'
 
+type Line = {
+  text: string
+  tone?: 'normal' | 'accent' | 'cyan' | 'muted' | 'error'
+  href?: string
+}
+
 type Entry = {
   id: number
   command?: string
-  lines: { text: string; tone?: 'normal' | 'accent' | 'cyan' | 'muted' | 'error'; href?: string }[]
+  isWelcome?: boolean
+  lines: Line[]
 }
 
 type Props = {
@@ -38,9 +45,51 @@ const COMMANDS = [
   'timeline',
   'contact',
   'resume',
+  'cv',
   'theme',
+  'lang',
   'clear',
 ]
+
+function stripHtml(html?: string): string {
+  if (!html) return ''
+  return html
+    .replace(/<\/(p|div|li|h[1-6]|br)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function getWelcomeLines(locale: 'tr' | 'en'): Line[] {
+  if (locale === 'en') {
+    return [
+      {
+        text: 'CICA Portfolio CLI v1.0 — Type "help" to see available commands.',
+        tone: 'accent',
+      },
+      {
+        text: 'Commands: help · whoami · about · projects · blog · skills · timeline · contact · resume · theme · lang · clear',
+        tone: 'muted',
+      },
+    ]
+  }
+  return [
+    {
+      text: 'CICA Portfolio CLI v1.0 — Komutları görmek için "help" yaz.',
+      tone: 'accent',
+    },
+    {
+      text: 'Mevcut komutlar: help · whoami · about · projects · blog · skills · timeline · contact · resume · theme · lang · clear',
+      tone: 'muted',
+    },
+  ]
+}
 
 export default function TerminalClient({
   config,
@@ -51,24 +100,18 @@ export default function TerminalClient({
   timeline,
 }: Props) {
   const router = useRouter()
-  const { locale } = useLocale()
+  const { locale, setLocale } = useLocale()
   const { toggleTheme } = useTheme()
+  const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
+
   const [input, setInput] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [histIdx, setHistIdx] = useState(-1)
   const [entries, setEntries] = useState<Entry[]>([
     {
       id: 0,
-      lines: [
-        {
-          text: 'CICA Portfolio CLI v1.0 — Komutları görmek için "help" yaz.',
-          tone: 'accent',
-        },
-        {
-          text: 'Mevcut komutlar: help · whoami · about · projects · blog · skills · timeline · contact · resume · theme · clear',
-          tone: 'muted',
-        },
-      ],
+      isWelcome: true,
+      lines: getWelcomeLines(locale),
     },
   ])
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -77,14 +120,21 @@ export default function TerminalClient({
   const fullName = `${config.hero_name || 'Emir'} ${config.hero_surname || 'Cica'}`.trim()
 
   useEffect(() => {
+    setEntries((prev) =>
+      prev.map((e) => (e.isWelcome ? { ...e, lines: getWelcomeLines(locale) } : e))
+    )
+  }, [locale])
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [entries])
 
   const runCommand = (raw: string) => {
-    const cmd = raw.trim().toLowerCase()
+    const trimmed = raw.trim()
+    const [cmd, arg] = trimmed.toLowerCase().split(/\s+/)
     if (!cmd) return
 
-    setHistory((h) => [raw.trim(), ...h].slice(0, 50))
+    setHistory((h) => [trimmed, ...h].slice(0, 50))
     setHistIdx(-1)
 
     if (cmd === 'clear') {
@@ -92,72 +142,106 @@ export default function TerminalClient({
       return
     }
 
-    let lines: Entry['lines'] = []
+    let lines: Line[] = []
 
     if (cmd === 'help') {
       lines = [
-        { text: 'whoami     — Kısa profil bilgisi', tone: 'normal' },
-        { text: 'about      — Hakkımda özeti', tone: 'normal' },
-        { text: 'projects   — Projeleri listele', tone: 'normal' },
-        { text: 'blog       — Yayınlanmış yazıları listele', tone: 'normal' },
-        { text: 'skills     — Teknolojiler & kategoriler', tone: 'normal' },
-        { text: 'timeline   — Eğitim, deneyim & sertifikalar', tone: 'normal' },
-        { text: 'contact    — İletişim bilgileri', tone: 'normal' },
-        { text: 'resume     — Yazdırılabilir CV sayfasını aç', tone: 'normal' },
-        { text: 'theme      — Açık / Koyu tema değiştir', tone: 'normal' },
-        { text: 'clear      — Ekranı temizle', tone: 'normal' },
+        { text: t('whoami     — Kısa profil bilgisi', 'whoami     — Short profile summary'), tone: 'normal' },
+        { text: t('about      — Hakkımda özeti', 'about      — About me'), tone: 'normal' },
+        { text: t('projects   — Projeleri listele', 'projects   — List projects'), tone: 'normal' },
+        { text: t('blog       — Yayınlanmış yazıları listele', 'blog       — List published blog posts'), tone: 'normal' },
+        { text: t('skills     — Teknolojiler & kategoriler', 'skills     — Technologies & categories'), tone: 'normal' },
+        { text: t('timeline   — Eğitim, deneyim & sertifikalar', 'timeline   — Education, experience & awards'), tone: 'normal' },
+        { text: t('contact    — İletişim bilgileri', 'contact    — Contact information'), tone: 'normal' },
+        { text: t('resume     — Özgeçmiş (CV) sayfasını aç', 'resume     — Open resume (CV) page'), tone: 'normal' },
+        { text: t('theme      — Açık / Koyu tema değiştir', 'theme      — Toggle light / dark theme'), tone: 'normal' },
+        { text: t('lang       — Dil değiştir (TR / EN)', 'lang       — Switch language (TR / EN)'), tone: 'normal' },
+        { text: t('clear      — Ekranı temizle', 'clear      — Clear terminal output'), tone: 'normal' },
       ]
     } else if (cmd === 'whoami') {
+      const role =
+        locale === 'en'
+          ? config.hero_title_en || config.hero_title || 'Cybersecurity & Web Developer'
+          : config.hero_title || 'Siber Güvenlik & Web Geliştirici'
+      const desc = stripHtml(
+        locale === 'en' ? config.hero_desc_en || config.hero_desc : config.hero_desc
+      )
       lines = [
         { text: fullName, tone: 'accent' },
-        { text: config.hero_title || 'Cybersecurity & Backend Developer', tone: 'cyan' },
-        ...(config.hero_desc ? [{ text: config.hero_desc, tone: 'normal' as const }] : []),
+        { text: role, tone: 'cyan' },
+        ...(desc ? [{ text: desc, tone: 'normal' as const }] : []),
       ]
     } else if (cmd === 'about') {
+      const bio = stripHtml(
+        locale === 'en' ? config.about_text_en || config.about_text : config.about_text
+      )
       lines = [
-        { text: config.about_text || 'Henüz biyografi eklenmemiş.', tone: 'normal' },
-        { text: '→ /about sayfasını aç', tone: 'cyan', href: '/about' },
+        {
+          text: bio || t('Henüz biyografi eklenmemiş.', 'No biography added yet.'),
+          tone: 'normal',
+        },
+        { text: t('→ /about sayfasını aç', '→ Open /about page'), tone: 'cyan', href: '/about' },
       ]
     } else if (cmd === 'projects') {
       lines =
         projects.length > 0
-          ? projects.map((p, idx) => ({
-              text: `${String(idx + 1).padStart(2, '0')}. ${p.title}  [${(p.tech_stack || []).slice(0, 3).join(', ')}]`,
-              tone: 'cyan' as const,
-              href: `/projects/${p.slug || p.id}`,
-            }))
-          : [{ text: 'Henüz proje bulunmuyor.', tone: 'muted' }]
+          ? projects.map((p, idx) => {
+              const title = locale === 'en' ? p.title_en || p.title : p.title
+              return {
+                text: `${String(idx + 1).padStart(2, '0')}. ${title}  [${(p.tech_stack || []).slice(0, 3).join(', ')}]`,
+                tone: 'cyan' as const,
+                href: `/projects/${p.slug || p.id}`,
+              }
+            })
+          : [{ text: t('Henüz proje bulunmuyor.', 'No projects found yet.'), tone: 'muted' }]
     } else if (cmd === 'blog') {
       lines =
         posts.length > 0
-          ? posts.map((p, idx) => ({
-              text: `${String(idx + 1).padStart(2, '0')}. ${p.title}`,
-              tone: 'cyan' as const,
-              href: `/blog/${p.slug}`,
-            }))
-          : [{ text: 'Henüz yayınlanmış yazı yok.', tone: 'muted' }]
+          ? posts.map((p, idx) => {
+              const title = locale === 'en' ? p.title_en || p.title : p.title
+              return {
+                text: `${String(idx + 1).padStart(2, '0')}. ${title}`,
+                tone: 'cyan' as const,
+                href: `/blog/${p.slug}`,
+              }
+            })
+          : [
+              {
+                text: t('Henüz yayınlanmış yazı yok.', 'No published posts yet.'),
+                tone: 'muted',
+              },
+            ]
     } else if (cmd === 'skills') {
       lines =
         categories.length > 0
           ? categories.map((cat) => {
+              const catName = locale === 'en' ? cat.name_en || cat.name : cat.name
               const list = skills
                 .filter((s) => s.category_id === cat.id)
-                .map((s) => s.name)
+                .map((s) => (locale === 'en' ? s.name_en || s.name : s.name))
                 .join(', ')
               return {
-                text: `${cat.name}: ${list || '—'}`,
+                text: `${catName}: ${list || '—'}`,
                 tone: 'normal' as const,
               }
             })
-          : [{ text: 'Henüz yetenek eklenmedi.', tone: 'muted' }]
+          : [{ text: t('Henüz yetenek eklenmedi.', 'No skills added yet.'), tone: 'muted' }]
     } else if (cmd === 'timeline') {
       lines =
         timeline.length > 0
-          ? timeline.map((item) => ({
-              text: `[${item.period || '—'}] ${item.title}${item.organization ? ` @ ${item.organization}` : ''}`,
-              tone: 'normal' as const,
-            }))
-          : [{ text: 'Henüz timeline kaydı eklenmedi.', tone: 'muted' }]
+          ? timeline.map((item) => {
+              const title = locale === 'en' ? item.title_en || item.title : item.title
+              return {
+                text: `[${item.period || '—'}] ${title}${item.organization ? ` @ ${item.organization}` : ''}`,
+                tone: 'normal' as const,
+              }
+            })
+          : [
+              {
+                text: t('Henüz timeline kaydı eklenmedi.', 'No timeline entries yet.'),
+                tone: 'muted',
+              },
+            ]
     } else if (cmd === 'contact') {
       lines = [
         ...(config.contact_email
@@ -169,24 +253,48 @@ export default function TerminalClient({
         ...(config.contact_linkedin
           ? [{ text: `LinkedIn: ${config.contact_linkedin}`, tone: 'cyan' as const }]
           : []),
-        { text: '→ /contact sayfasını aç', tone: 'muted', href: '/contact' },
+        {
+          text: t('→ /contact sayfasını aç', '→ Open /contact page'),
+          tone: 'muted',
+          href: '/contact',
+        },
       ]
-    } else if (cmd === 'resume') {
-      lines = [{ text: 'Özgeçmiş sayfasına yönlendiriliyor...', tone: 'accent' }]
+    } else if (cmd === 'resume' || cmd === 'cv') {
+      lines = [
+        {
+          text: t('Özgeçmiş sayfasına yönlendiriliyor...', 'Opening resume page...'),
+          tone: 'accent',
+        },
+      ]
       setTimeout(() => router.push('/resume'), 400)
     } else if (cmd === 'theme') {
       toggleTheme()
-      lines = [{ text: 'Tema değiştirildi.', tone: 'accent' }]
+      lines = [{ text: t('Tema değiştirildi.', 'Theme toggled.'), tone: 'accent' }]
+    } else if (cmd === 'lang') {
+      const next = arg === 'tr' || arg === 'en' ? arg : locale === 'tr' ? 'en' : 'tr'
+      setLocale(next)
+      lines = [
+        {
+          text:
+            next === 'en'
+              ? 'Language switched to English (EN).'
+              : 'Dil Türkçe (TR) olarak değiştirildi.',
+          tone: 'accent',
+        },
+      ]
     } else {
       lines = [
         {
-          text: `Komut bulunamadı: "${raw.trim()}". Yardım için "help" yaz.`,
+          text: t(
+            `Komut bulunamadı: "${trimmed}". Yardım için "help" yaz.`,
+            `Command not found: "${trimmed}". Type "help" for available commands.`
+          ),
           tone: 'error',
         },
       ]
     }
 
-    setEntries((prev) => [...prev, { id: Date.now() + Math.random(), command: raw.trim(), lines }])
+    setEntries((prev) => [...prev, { id: Date.now() + Math.random(), command: trimmed, lines }])
   }
 
   const onSubmit = (e: React.FormEvent) => {
@@ -246,7 +354,17 @@ export default function TerminalClient({
             <span className="font-mono text-xs text-zinc-400">
               emir@portfolio: ~ ({locale.toUpperCase()})
             </span>
-            <div className="w-12" />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setLocale(locale === 'tr' ? 'en' : 'tr')
+              }}
+              className="font-mono text-[11px] px-2 py-0.5 rounded bg-white/[0.06] hover:bg-orange-500/20 text-zinc-300 hover:text-orange-300 border border-white/10 transition-colors"
+              title={t("İngilizce'ye geç", 'Switch to Turkish')}
+            >
+              {locale === 'tr' ? 'EN' : 'TR'}
+            </button>
           </div>
 
           {/* Output */}
@@ -271,7 +389,10 @@ export default function TerminalClient({
                       {line.text}
                     </button>
                   ) : (
-                    <p key={i} className={`leading-relaxed whitespace-pre-wrap ${toneClass(line.tone)}`}>
+                    <p
+                      key={i}
+                      className={`leading-relaxed whitespace-pre-wrap ${toneClass(line.tone)}`}
+                    >
                       {line.text}
                     </p>
                   )
@@ -292,7 +413,7 @@ export default function TerminalClient({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
-                aria-label="Terminal command input"
+                aria-label={t('Terminal komut girişi', 'Terminal command input')}
                 className="flex-1 bg-transparent text-zinc-100 outline-none caret-orange-400"
               />
             </form>
@@ -301,18 +422,26 @@ export default function TerminalClient({
 
           {/* Quick command chips */}
           <div className="px-5 py-3 border-t border-white/10 bg-white/[0.02] flex flex-wrap gap-2">
-            {['help', 'whoami', 'projects', 'skills', 'timeline', 'blog', 'resume', 'clear'].map(
-              (c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => runCommand(c)}
-                  className="font-mono text-[11px] px-2.5 py-1 rounded bg-white/[0.05] hover:bg-orange-500/20 text-zinc-300 hover:text-orange-300 border border-white/10 transition-colors"
-                >
-                  {c}
-                </button>
-              )
-            )}
+            {[
+              'help',
+              'whoami',
+              'projects',
+              'skills',
+              'timeline',
+              'blog',
+              'resume',
+              'lang',
+              'clear',
+            ].map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => runCommand(c)}
+                className="font-mono text-[11px] px-2.5 py-1 rounded bg-white/[0.05] hover:bg-orange-500/20 text-zinc-300 hover:text-orange-300 border border-white/10 transition-colors"
+              >
+                {c}
+              </button>
+            ))}
           </div>
         </div>
       </main>
