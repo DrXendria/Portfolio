@@ -34,6 +34,7 @@ create table if not exists blog_posts (
   tags text[] default '{}',
   published boolean default false,
   featured boolean default false,
+  order_index int default 0,
   published_at timestamptz,
   created_at timestamptz default now(),
   updated_at timestamptz default now()

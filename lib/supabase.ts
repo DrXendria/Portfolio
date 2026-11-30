@@ -29,6 +29,7 @@ export type BlogPost = {
   tags: string[]
   published: boolean
   featured: boolean
+  order_index?: number
   published_at: string | null
   cover_image: string
   created_at?: string

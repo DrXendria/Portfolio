@@ -11,8 +11,20 @@ export async function GET() {
   const { data, error } = await supabaseAdmin
     .from('blog_posts')
     .select('*')
+    .order('order_index', { ascending: true })
     .order('created_at', { ascending: false })
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  if (error) {
+    const fallback = await supabaseAdmin
+      .from('blog_posts')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (fallback.error) {
+      return NextResponse.json({ error: fallback.error.message }, { status: 500 })
+    }
+    return NextResponse.json(fallback.data)
+  }
+
   return NextResponse.json(data)
 }
 

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Plus, Upload, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, GripVertical, Plus, Upload, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
@@ -25,6 +25,13 @@ const empty = (): Partial<Project> => ({
   order_index: 0,
 })
 
+function reorderList<T>(list: T[], from: number, to: number): T[] {
+  const copy = [...list]
+  const [moved] = copy.splice(from, 1)
+  copy.splice(to, 0, moved)
+  return copy
+}
+
 export default function AdminProjects() {
   const [projects, setProjects] = useState<Project[]>([])
   const [editing, setEditing] = useState<Partial<Project> | null>(null)
@@ -32,16 +39,61 @@ export default function AdminProjects() {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [techInput, setTechInput] = useState('')
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [overId, setOverId] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const load = () =>
     fetch('/api/projects')
       .then((r) => (r.ok ? r.json() : []))
-      .then((d) => setProjects(Array.isArray(d) ? d : []))
+      .then((d) =>
+        setProjects(
+          Array.isArray(d) ? [...d].sort((a, b) => a.order_index - b.order_index) : []
+        )
+      )
 
   useEffect(() => {
     load()
   }, [])
+
+  const persistOrder = async (nextList: Project[], prevList: Project[]) => {
+    const withIndex = nextList.map((item, idx) => ({ ...item, order_index: idx }))
+    setProjects(withIndex)
+    const res = await fetch('/api/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        table: 'projects',
+        items: withIndex.map((p) => ({ id: p.id, order_index: p.order_index })),
+      }),
+    })
+    if (res.ok) {
+      toast.success('Sıralama kaydedildi')
+    } else {
+      setProjects(prevList)
+      toast.error('Sıralama kaydedilemedi')
+    }
+  }
+
+  const moveByIndex = (from: number, to: number) => {
+    if (to < 0 || to >= projects.length || from === to) return
+    const prev = projects
+    persistOrder(reorderList(projects, from, to), prev)
+  }
+
+  const handleDrop = (targetId: string) => {
+    if (!dragId || dragId === targetId) {
+      setDragId(null)
+      setOverId(null)
+      return
+    }
+    const from = projects.findIndex((p) => p.id === dragId)
+    const to = projects.findIndex((p) => p.id === targetId)
+    setDragId(null)
+    setOverId(null)
+    if (from === -1 || to === -1) return
+    moveByIndex(from, to)
+  }
 
   const startEdit = (project: Partial<Project>, isExisting: boolean) => {
     setEditing(project)
@@ -79,6 +131,7 @@ export default function AdminProjects() {
     const payload = {
       ...editing,
       slug: editing.slug?.trim() || slugify(editing.title),
+      order_index: isNew ? projects.length : editing.order_index ?? 0,
     }
     const res = await fetch(url, {
       method: isNew ? 'POST' : 'PUT',
@@ -118,7 +171,7 @@ export default function AdminProjects() {
           Geri
         </button>
 
-        <h1 className="font-serif text-3xl text-ink mb-8">
+        <h1 className="font-display text-3xl font-bold text-ink mb-8">
           {editing.id ? 'Projeyi Düzenle' : 'Yeni Proje'}
         </h1>
 
@@ -291,60 +344,126 @@ export default function AdminProjects() {
 
   return (
     <div className="p-6 sm:p-8 max-w-5xl">
-      <div className="flex items-center justify-between gap-4 mb-8">
+      <div className="flex items-center justify-between gap-4 mb-2">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-ink-muted mb-1">
             Selected Work
           </p>
-          <h1 className="font-serif text-3xl text-ink">Projeler</h1>
+          <h1 className="font-display text-3xl font-bold text-ink">Projeler</h1>
         </div>
         <Button onClick={() => startEdit(empty(), false)}>
           <Plus className="w-4 h-4" /> Yeni Proje
         </Button>
       </div>
+      <p className="text-xs text-ink-muted mb-6">
+        Sırayı değiştirmek için satırları tutamaçtan sürükleyip bırakabilir veya okları kullanabilirsin.
+      </p>
 
-      <div className="divide-y divide-rule border-y border-rule">
-        {projects.map((p) => (
-          <div
-            key={p.id}
-            className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          >
-            <div className="flex items-center gap-4 min-w-0">
-              {p.image_url ? (
-                <img
-                  src={p.image_url}
-                  alt={p.title}
-                  className="w-12 h-12 rounded-md object-cover border border-rule shrink-0"
-                />
-              ) : (
-                <div className="w-12 h-12 rounded-md border border-rule bg-elevated flex items-center justify-center font-mono text-[10px] text-ink-muted shrink-0">
-                  IMG
+      <div className="space-y-2.5">
+        {projects.map((p, idx) => {
+          const isDragging = dragId === p.id
+          const isOver = overId === p.id && dragId !== p.id
+          return (
+            <div
+              key={p.id}
+              draggable
+              onDragStart={(e) => {
+                setDragId(p.id)
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragOver={(e) => {
+                e.preventDefault()
+                if (overId !== p.id) setOverId(p.id)
+              }}
+              onDragLeave={() => {
+                if (overId === p.id) setOverId(null)
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                handleDrop(p.id)
+              }}
+              onDragEnd={() => {
+                setDragId(null)
+                setOverId(null)
+              }}
+              className={`rounded-xl border px-4 py-3.5 bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
+                isDragging
+                  ? 'opacity-45 border-dashed border-accent'
+                  : isOver
+                    ? 'border-accent ring-2 ring-orange-500/35 bg-accent-soft'
+                    : 'border-rule hover:border-rule-strong'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-1 shrink-0">
+                  <span
+                    title="Sürükle"
+                    className="p-1 text-ink-muted hover:text-ink cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical className="w-4 h-4" />
+                  </span>
+                  <div className="flex flex-col">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveByIndex(idx, idx - 1)}
+                      aria-label="Yukarı taşı"
+                      className="p-0.5 text-ink-muted hover:text-accent disabled:opacity-25"
+                    >
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === projects.length - 1}
+                      onClick={() => moveByIndex(idx, idx + 1)}
+                      aria-label="Aşağı taşı"
+                      className="p-0.5 text-ink-muted hover:text-accent disabled:opacity-25"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-              )}
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-serif text-lg text-ink truncate">{p.title}</p>
-                  {p.featured && (
-                    <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-accent/40 bg-accent-soft text-accent">
-                      Öne Çıkan
-                    </span>
-                  )}
+
+                {p.image_url ? (
+                  <img
+                    src={p.image_url}
+                    alt={p.title}
+                    className="w-12 h-12 rounded-lg object-cover border border-rule shrink-0"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-lg border border-rule bg-elevated flex items-center justify-center font-mono text-[10px] text-ink-muted shrink-0">
+                    IMG
+                  </div>
+                )}
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="font-display font-semibold text-base text-ink truncate">
+                      {p.title}
+                    </p>
+                    {p.featured && (
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-accent/40 bg-accent-soft text-accent">
+                        Öne Çıkan
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-mono text-xs text-ink-muted mt-0.5 truncate">
+                    {(p.tech_stack || []).join(' · ')}
+                  </p>
                 </div>
-                <p className="font-mono text-xs text-ink-muted mt-1 truncate">
-                  {(p.tech_stack || []).join(' · ')}
-                </p>
+              </div>
+
+              <div className="flex gap-2 shrink-0 pl-8 sm:pl-0">
+                <Button size="sm" variant="ghost" onClick={() => startEdit(p, true)}>
+                  Düzenle
+                </Button>
+                <Button size="sm" variant="danger" onClick={() => del(p.id)}>
+                  Sil
+                </Button>
               </div>
             </div>
-            <div className="flex gap-2 shrink-0">
-              <Button size="sm" variant="ghost" onClick={() => startEdit(p, true)}>
-                Düzenle
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => del(p.id)}>
-                Sil
-              </Button>
-            </div>
-          </div>
-        ))}
+          )
+        })}
         {projects.length === 0 && (
           <p className="font-mono text-xs text-ink-muted py-10 text-center">
             Henüz proje yok.

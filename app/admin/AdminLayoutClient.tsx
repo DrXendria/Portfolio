@@ -4,6 +4,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import {
+  ExternalLink,
   FileText,
   FolderKanban,
   Layers,
@@ -73,30 +74,33 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
   const sidebarContent = (
     <>
-      <div className="px-5 py-5 border-b border-rule flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-3">
+      <div className="relative px-5 py-5 border-b border-rule flex flex-col items-center justify-center">
+        <Link
+          href="/admin/dashboard"
+          className="flex flex-col items-center gap-1.5 hover:opacity-85 transition-opacity"
+        >
           <img
             src="/brand-logo.png"
             alt="CICA"
-            width={32}
-            height={36}
-            className="h-9 w-auto object-contain"
+            width={40}
+            height={44}
+            className="h-11 w-auto object-contain drop-shadow-[0_0_10px_rgba(255,123,28,0.35)]"
           />
-          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-            Admin
-          </p>
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-muted">
+            Admin Panel
+          </span>
         </Link>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="md:hidden p-1.5 rounded text-ink-secondary hover:text-ink"
+          className="md:hidden absolute right-3 top-3 p-1.5 rounded text-ink-secondary hover:text-ink"
           aria-label="Close sidebar"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <nav className="flex-1 p-3 space-y-0.5">
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
         {navItems.map((item) => {
           const Icon = item.icon
           const active = pathname.startsWith(item.href)
@@ -104,7 +108,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-md text-sm transition-colors ${
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-colors ${
                 active
                   ? 'bg-elevated text-ink font-medium'
                   : 'text-ink-secondary hover:text-ink hover:bg-elevated/60'
@@ -116,44 +120,12 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
           )
         })}
       </nav>
-
-      <div className="p-3 border-t border-rule space-y-1">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-md text-sm text-ink-secondary hover:text-ink hover:bg-elevated/60 transition-colors"
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          {theme === 'dark' ? 'Açık Tema' : 'Koyu Tema'}
-        </button>
-        <button
-          type="button"
-          onClick={logout}
-          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-md text-sm text-ink-secondary hover:text-red-500 hover:bg-red-500/10 transition-colors"
-        >
-          <LogOut className="w-4 h-4" />
-          Çıkış Yap
-        </button>
-      </div>
     </>
   )
 
   return (
-    <div className="min-h-screen bg-paper text-ink flex flex-col md:flex-row">
-      <div className="md:hidden sticky top-0 z-40 h-14 px-4 border-b border-rule bg-paper/90 backdrop-blur-md flex items-center justify-between">
-        <Link href="/admin/dashboard" className="font-serif text-lg text-ink">
-          Admin<span className="text-accent">.</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(true)}
-          className="p-2 rounded-md border border-rule text-ink-secondary"
-          aria-label="Open menu"
-        >
-          <Menu className="w-4 h-4" />
-        </button>
-      </div>
-
+    <div className="min-h-screen bg-paper text-ink flex">
+      {/* Mobile drawer overlay */}
       {sidebarOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div
@@ -166,11 +138,72 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
         </div>
       )}
 
+      {/* Desktop sidebar */}
       <aside className="hidden md:flex w-60 shrink-0 border-r border-rule bg-card flex-col sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
-      <main className="flex-1 min-w-0">{children}</main>
+      {/* Main content area with persistent top-right controls */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-40 h-14 px-4 sm:px-8 border-b border-rule bg-paper/85 backdrop-blur-lg flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="md:hidden p-2 rounded-lg border border-rule bg-card text-ink-secondary hover:text-ink"
+              aria-label="Menüyü aç"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <Link href="/admin/dashboard" className="md:hidden flex items-center">
+              <img
+                src="/brand-logo.png"
+                alt="CICA"
+                width={28}
+                height={32}
+                className="h-8 w-auto object-contain"
+              />
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rule bg-card text-xs font-medium text-ink-secondary hover:text-ink hover:border-rule-strong transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Siteyi Gör</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Açık tema' : 'Koyu tema'}
+              title={theme === 'dark' ? 'Açık tema' : 'Koyu tema'}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rule bg-card text-ink-secondary hover:text-ink hover:border-rule-strong transition-colors"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-orange-600" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Çıkış Yap</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0">{children}</main>
+      </div>
     </div>
   )
 }

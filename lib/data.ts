@@ -21,18 +21,30 @@ export async function getSiteConfig(): Promise<SiteConfig> {
 
 export async function getHomeData() {
   const sb = createServerSupabase()
-  const [projectsRes, postsRes, categoriesRes, skillsRes, configRes] = await Promise.all([
+  const [projectsRes, postsOrderedRes, categoriesRes, skillsRes, configRes] = await Promise.all([
     sb.from('projects').select('*').eq('featured', true).order('order_index'),
     sb
       .from('blog_posts')
       .select('*')
       .eq('published', true)
       .eq('featured', true)
+      .order('order_index', { ascending: true })
       .order('published_at', { ascending: false }),
     sb.from('skill_categories').select('*').eq('featured', true).order('order_index'),
     sb.from('skills').select('*').eq('featured', true).order('order_index'),
     sb.from('site_config').select('key, value'),
   ])
+
+  let postsData = postsOrderedRes.data
+  if (postsOrderedRes.error) {
+    const fallback = await sb
+      .from('blog_posts')
+      .select('*')
+      .eq('published', true)
+      .eq('featured', true)
+      .order('published_at', { ascending: false })
+    postsData = fallback.data
+  }
 
   const rawConfig = Object.fromEntries(
     (configRes.data || []).map((r: any) => [r.key, r.value ?? ''])
@@ -40,7 +52,7 @@ export async function getHomeData() {
 
   return {
     projects: (projectsRes.data || []) as Project[],
-    posts: (postsRes.data || []) as BlogPost[],
+    posts: (postsData || []) as BlogPost[],
     categories: (categoriesRes.data || []) as SkillCategory[],
     skills: (skillsRes.data || []) as Skill[],
     config: sanitizeConfig(rawConfig),
@@ -79,11 +91,22 @@ export async function getProjectBySlugOrId(slugOrId: string): Promise<Project | 
 
 export async function getPublishedPosts(): Promise<BlogPost[]> {
   const sb = createServerSupabase()
-  const { data } = await sb
+  const { data, error } = await sb
     .from('blog_posts')
     .select('*')
     .eq('published', true)
+    .order('order_index', { ascending: true })
     .order('published_at', { ascending: false })
+
+  if (error) {
+    const fallback = await sb
+      .from('blog_posts')
+      .select('*')
+      .eq('published', true)
+      .order('published_at', { ascending: false })
+    return (fallback.data || []) as BlogPost[]
+  }
+
   return (data || []) as BlogPost[]
 }
 
