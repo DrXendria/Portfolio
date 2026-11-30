@@ -5,18 +5,26 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;')
 }
 
+function cleanEnv(value: string | undefined): string {
+  return (value || '').trim().replace(/^["']|["']$/g, '').trim()
+}
+
+function getTelegramCreds() {
+  const token = cleanEnv(process.env.TELEGRAM_BOT_TOKEN).replace(/^bot(?=\d+:)/i, '')
+  const chatId = cleanEnv(process.env.TELEGRAM_CHAT_ID)
+  return { token, chatId }
+}
+
 export function isTelegramConfigured(): boolean {
-  return Boolean(
-    process.env.TELEGRAM_BOT_TOKEN?.trim() && process.env.TELEGRAM_CHAT_ID?.trim()
-  )
+  const { token, chatId } = getTelegramCreds()
+  return Boolean(token && chatId)
 }
 
 export async function sendTelegramMessage(htmlText: string): Promise<{
   sent: boolean
   error?: string
 }> {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim()
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim()
+  const { token, chatId } = getTelegramCreds()
   if (!token || !chatId) {
     return { sent: false, error: 'Telegram env variables not configured' }
   }

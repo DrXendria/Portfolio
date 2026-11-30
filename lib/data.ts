@@ -1,4 +1,4 @@
-import { createServerSupabase } from '@/lib/supabase-server'
+import { supabasePublic } from '@/lib/supabase-public'
 import { sanitizeInlineHtml, sanitizeRichHtml } from '@/lib/sanitize'
 import type { BlogPost, Project, SiteConfig, Skill, SkillCategory } from '@/lib/supabase'
 
@@ -13,14 +13,14 @@ function sanitizeConfig(config: SiteConfig): SiteConfig {
 }
 
 export async function getSiteConfig(): Promise<SiteConfig> {
-  const sb = createServerSupabase()
+  const sb = supabasePublic
   const { data } = await sb.from('site_config').select('key, value')
   const raw = Object.fromEntries((data || []).map((r: any) => [r.key, r.value ?? '']))
   return sanitizeConfig(raw)
 }
 
 export async function getHomeData() {
-  const sb = createServerSupabase()
+  const sb = supabasePublic
   const [projectsRes, postsOrderedRes, categoriesRes, skillsRes, configRes] = await Promise.all([
     sb.from('projects').select('*').eq('featured', true).order('order_index'),
     sb
@@ -60,13 +60,13 @@ export async function getHomeData() {
 }
 
 export async function getAllProjects(): Promise<Project[]> {
-  const sb = createServerSupabase()
+  const sb = supabasePublic
   const { data } = await sb.from('projects').select('*').order('order_index')
   return (data || []) as Project[]
 }
 
 export async function getProjectBySlugOrId(slugOrId: string): Promise<Project | null> {
-  const sb = createServerSupabase()
+  const sb = supabasePublic
   const { data: bySlug } = await sb
     .from('projects')
     .select('*')
@@ -90,7 +90,7 @@ export async function getProjectBySlugOrId(slugOrId: string): Promise<Project | 
 }
 
 export async function getPublishedPosts(): Promise<BlogPost[]> {
-  const sb = createServerSupabase()
+  const sb = supabasePublic
   const { data, error } = await sb
     .from('blog_posts')
     .select('*')
@@ -111,7 +111,7 @@ export async function getPublishedPosts(): Promise<BlogPost[]> {
 }
 
 export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | null> {
-  const sb = createServerSupabase()
+  const sb = supabasePublic
   const { data } = await sb
     .from('blog_posts')
     .select('*')
@@ -130,7 +130,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | n
 }
 
 export async function getAllSkillsData() {
-  const sb = createServerSupabase()
+  const sb = supabasePublic
   const [{ data: categories }, { data: skills }] = await Promise.all([
     sb.from('skill_categories').select('*').order('order_index'),
     sb.from('skills').select('*').order('order_index'),

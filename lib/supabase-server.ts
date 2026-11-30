@@ -9,8 +9,20 @@ export const createServerSupabase = () => {
     {
       cookies: {
         get: (name: string) => cookieStore.get(name)?.value,
-        set: () => {},
-        remove: () => {},
+        set: (name: string, value: string, options: object) => {
+          try {
+            cookieStore.set({ name, value, ...options })
+          } catch {
+            // Read-only inside Server Components
+          }
+        },
+        remove: (name: string, options: object) => {
+          try {
+            cookieStore.set({ name, value: '', ...options })
+          } catch {
+            // Read-only inside Server Components
+          }
+        },
       },
     }
   )

@@ -20,7 +20,10 @@ export default function AdminLogin() {
     const sb = createBrowserSupabase()
     const { error } = await sb.auth.signInWithPassword({ email, password })
     if (error) {
-      toast.error('Giriş başarısız: ' + error.message)
+      const msg = error.message.toLowerCase().includes('rate limit')
+        ? 'Çok fazla istek yapıldı, 1-2 dakika bekleyip tekrar dene.'
+        : 'Giriş başarısız: ' + error.message
+      toast.error(msg)
       setLoading(false)
       return
     }

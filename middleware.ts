@@ -9,6 +9,14 @@ export async function middleware(req: NextRequest) {
     return res
   }
 
+  // Skip Next.js link prefetch requests so hovering sidebar links doesn't spam auth
+  if (
+    req.headers.get('next-router-prefetch') === '1' ||
+    req.headers.get('purpose') === 'prefetch'
+  ) {
+    return res
+  }
+
   const sb = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -25,17 +33,18 @@ export async function middleware(req: NextRequest) {
     }
   )
 
+  // Local cookie session check here (0 Supabase Auth API hits);
+  // Every /api/* admin route performs full cryptographic getUser() verification.
   const {
-    data: { user },
-    error,
-  } = await sb.auth.getUser()
+    data: { session },
+  } = await sb.auth.getSession()
 
-  if (error || !user) {
+  if (!session?.user) {
     return NextResponse.redirect(new URL('/admin/login', req.url))
   }
 
   const allowedEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
-  if (allowedEmail && user.email?.toLowerCase() !== allowedEmail) {
+  if (allowedEmail && session.user.email?.toLowerCase() !== allowedEmail) {
     return NextResponse.redirect(new URL('/admin/login', req.url))
   }
 

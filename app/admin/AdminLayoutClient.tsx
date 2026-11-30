@@ -40,18 +40,31 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
   useEffect(() => {
     setSidebarOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
     if (pathname === '/admin/login') {
       setChecking(false)
       return
     }
     const sb = createBrowserSupabase()
-    sb.auth.getUser().then(({ data, error }) => {
-      if (error || !data.user) {
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) {
         router.replace('/admin/login')
       }
       setChecking(false)
     })
-  }, [pathname, router])
+
+    const {
+      data: { subscription },
+    } = sb.auth.onAuthStateChange((_event, session) => {
+      if (!session && pathname !== '/admin/login') {
+        router.replace('/admin/login')
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [pathname === '/admin/login', router])
 
   const logout = async () => {
     const sb = createBrowserSupabase()
@@ -108,6 +121,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-colors ${
                 active
                   ? 'bg-elevated text-ink font-medium'
