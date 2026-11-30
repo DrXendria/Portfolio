@@ -2,16 +2,19 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
+import { logAudit } from '@/lib/audit'
+import { getClientIp } from '@/lib/rate-limit'
 
 const ALLOWED_TABLES = new Set([
   'projects',
   'skill_categories',
   'skills',
   'blog_posts',
+  'timeline_items',
 ])
 
 export async function POST(req: NextRequest) {
-  const { response } = await requireAdmin()
+  const { user, response } = await requireAdmin()
   if (response) return response
 
   let body: any
@@ -69,10 +72,31 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 
+  void logAudit({
+    action: 'reorder',
+    entity: table,
+    detail: `${validItems.length} öğe yeniden sıralandı`,
+    actorEmail: user?.email,
+    ip: getClientIp(req.headers),
+  })
+
   revalidatePath('/')
-  if (table === 'projects') revalidatePath('/projects')
-  if (table === 'skills' || table === 'skill_categories') revalidatePath('/skills')
-  if (table === 'blog_posts') revalidatePath('/blog')
+  if (table === 'projects') {
+    revalidatePath('/projects')
+    revalidatePath('/resume')
+  }
+  if (table === 'skills' || table === 'skill_categories') {
+    revalidatePath('/skills')
+    revalidatePath('/resume')
+  }
+  if (table === 'blog_posts') {
+    revalidatePath('/blog')
+    revalidatePath('/rss.xml')
+  }
+  if (table === 'timeline_items') {
+    revalidatePath('/about')
+    revalidatePath('/resume')
+  }
 
   return NextResponse.json({ ok: true })
 }

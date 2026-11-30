@@ -11,6 +11,7 @@ export type Project = {
   live_url: string
   github_url: string
   image_url: string
+  gallery?: string[]
   featured: boolean
   order_index: number
   views?: number
@@ -63,6 +64,32 @@ export type Message = {
   email: string
   message: string
   read: boolean
+  created_at: string
+}
+
+export type TimelineType = 'education' | 'experience' | 'certificate' | 'award'
+
+export type TimelineItem = {
+  id: string
+  type: TimelineType
+  title: string
+  title_en: string
+  organization: string
+  period: string
+  description: string
+  description_en: string
+  url: string
+  order_index: number
+  created_at?: string
+}
+
+export type AuditLog = {
+  id: string
+  action: string
+  entity: string
+  detail: string
+  actor_email: string
+  ip: string
   created_at: string
 }
 

@@ -3,9 +3,11 @@ import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
 import { pickProjectFields } from '@/lib/validation'
+import { logAudit } from '@/lib/audit'
+import { getClientIp } from '@/lib/rate-limit'
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  const { response } = await requireAdmin()
+  const { user, response } = await requireAdmin()
   if (response) return response
 
   const body = await req.json()
@@ -14,28 +16,59 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     return NextResponse.json({ error: 'Title is required' }, { status: 400 })
   }
 
-  const { error, data } = await supabaseAdmin
+  let { error, data } = await supabaseAdmin
     .from('projects')
     .update({ ...payload, updated_at: new Date().toISOString() })
     .eq('id', params.id)
     .select()
     .single()
+
+  if (error && error.message.includes('gallery')) {
+    const { gallery: _ignored, ...rest } = payload
+    const retry = await supabaseAdmin
+      .from('projects')
+      .update({ ...rest, updated_at: new Date().toISOString() })
+      .eq('id', params.id)
+      .select()
+      .single()
+    error = retry.error
+    data = retry.data
+  }
+
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  await logAudit({
+    action: 'update',
+    entity: 'project',
+    detail: payload.title,
+    actorEmail: user?.email,
+    ip: getClientIp(req.headers),
+  })
 
   revalidatePath('/')
   revalidatePath('/projects')
+  revalidatePath('/resume')
   if (data?.slug) revalidatePath(`/projects/${data.slug}`)
   return NextResponse.json(data)
 }
 
-export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
-  const { response } = await requireAdmin()
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const { user, response } = await requireAdmin()
   if (response) return response
 
   const { error } = await supabaseAdmin.from('projects').delete().eq('id', params.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+  await logAudit({
+    action: 'delete',
+    entity: 'project',
+    detail: params.id,
+    actorEmail: user?.email,
+    ip: getClientIp(req.headers),
+  })
+
   revalidatePath('/')
   revalidatePath('/projects')
+  revalidatePath('/resume')
   return NextResponse.json({ ok: true })
 }

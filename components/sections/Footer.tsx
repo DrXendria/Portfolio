@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { Terminal } from 'lucide-react'
 import { useLocale } from '@/app/providers'
 
 type Props = {
@@ -26,7 +27,7 @@ export default function Footer({ name }: Props) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 text-sm text-ink-secondary">
+        <div className="flex flex-wrap items-center gap-5 text-sm text-ink-secondary">
           <Link href="/about" className="hover:text-ink transition-colors">
             {t('Hakkımda', 'About')}
           </Link>
@@ -39,8 +40,19 @@ export default function Footer({ name }: Props) {
           <Link href="/skills" className="hover:text-ink transition-colors">
             {t('Yetenekler', 'Skills')}
           </Link>
+          <Link href="/resume" className="hover:text-ink transition-colors">
+            {t('Özgeçmiş', 'Resume')}
+          </Link>
           <Link href="/contact" className="hover:text-ink transition-colors">
             {t('İletişim', 'Contact')}
+          </Link>
+          <Link
+            href="/terminal"
+            title="CLI / Terminal"
+            aria-label="Terminal"
+            className="text-ink-muted hover:text-cyan-500 transition-colors"
+          >
+            <Terminal className="w-4 h-4" />
           </Link>
         </div>
       </div>

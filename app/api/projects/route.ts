@@ -3,6 +3,8 @@ import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
 import { pickProjectFields } from '@/lib/validation'
+import { logAudit } from '@/lib/audit'
+import { getClientIp } from '@/lib/rate-limit'
 
 export async function GET() {
   const { response } = await requireAdmin()
@@ -17,7 +19,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const { response } = await requireAdmin()
+  const { user, response } = await requireAdmin()
   if (response) return response
 
   const body = await req.json()
@@ -26,14 +28,32 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Title is required' }, { status: 400 })
   }
 
-  const { error, data } = await supabaseAdmin
+  let { error, data } = await supabaseAdmin
     .from('projects')
     .insert(payload)
     .select()
     .single()
+
+  // Graceful fallback if `gallery` column isn't added yet in Supabase
+  if (error && error.message.includes('gallery')) {
+    const { gallery: _ignored, ...rest } = payload
+    const retry = await supabaseAdmin.from('projects').insert(rest).select().single()
+    error = retry.error
+    data = retry.data
+  }
+
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  await logAudit({
+    action: 'create',
+    entity: 'project',
+    detail: payload.title,
+    actorEmail: user?.email,
+    ip: getClientIp(req.headers),
+  })
 
   revalidatePath('/')
   revalidatePath('/projects')
+  revalidatePath('/resume')
   return NextResponse.json(data)
 }

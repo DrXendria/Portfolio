@@ -1,10 +1,18 @@
 import type { MetadataRoute } from 'next'
 import { getAllProjects, getPublishedPosts } from '@/lib/data'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.com'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.vercel.app'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes = ['', '/about', '/projects', '/blog', '/skills', '/contact'].map(
+  const staticRoutes = [
+    '',
+    '/about',
+    '/projects',
+    '/blog',
+    '/skills',
+    '/resume',
+    '/contact',
+  ].map(
     (route) => ({
       url: `${siteUrl}${route}`,
       lastModified: new Date(),

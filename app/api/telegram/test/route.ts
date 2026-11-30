@@ -25,10 +25,8 @@ export async function POST() {
   )
 
   if (!result.sent) {
-    const rawToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim()
-    const hint = rawToken ? ` (sunucudaki token sonu: ...${rawToken.slice(-4)})` : ''
     return NextResponse.json(
-      { error: `${result.error || 'Telegram gönderimi başarısız'}${hint}` },
+      { error: result.error || 'Telegram gönderimi başarısız' },
       { status: 502 }
     )
   }

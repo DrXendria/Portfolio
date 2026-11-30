@@ -79,6 +79,12 @@ export function pickProjectFields(body: any) {
     live_url: cleanOptionalUrl(body?.live_url),
     github_url: cleanOptionalUrl(body?.github_url),
     image_url: cleanOptionalUrl(body?.image_url),
+    gallery: Array.isArray(body?.gallery)
+      ? body.gallery
+          .map((u: unknown) => cleanOptionalUrl(u))
+          .filter(Boolean)
+          .slice(0, 12)
+      : undefined,
     featured: Boolean(body?.featured),
     order_index: Number.isFinite(Number(body?.order_index)) ? Math.trunc(Number(body.order_index)) : 0,
   }
@@ -189,4 +195,23 @@ export function validateConfigItems(body: unknown): { key: string; value: string
   }
 
   return result
+}
+
+const TIMELINE_TYPES = new Set(['education', 'experience', 'certificate', 'award'])
+
+export function pickTimelineFields(body: any) {
+  const rawType = typeof body?.type === 'string' ? body.type.trim() : 'education'
+  return {
+    type: TIMELINE_TYPES.has(rawType) ? rawType : 'education',
+    title: cleanString(body?.title, 200),
+    title_en: cleanString(body?.title_en, 200),
+    organization: cleanString(body?.organization, 200),
+    period: cleanString(body?.period, 100),
+    description: cleanString(body?.description, 2000),
+    description_en: cleanString(body?.description_en, 2000),
+    url: cleanOptionalUrl(body?.url),
+    order_index: Number.isFinite(Number(body?.order_index))
+      ? Math.trunc(Number(body.order_index))
+      : 0,
+  }
 }

@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 })
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.com'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.vercel.app'
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -52,6 +52,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [{ url: '/icon.png', sizes: '48x48' }],
+  },
+  alternates: {
+    types: {
+      'application/rss+xml': `${siteUrl}/rss.xml`,
+    },
   },
 }
 

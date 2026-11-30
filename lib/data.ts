@@ -1,6 +1,13 @@
 import { supabasePublic } from '@/lib/supabase-public'
 import { sanitizeInlineHtml, sanitizeRichHtml } from '@/lib/sanitize'
-import type { BlogPost, Project, SiteConfig, Skill, SkillCategory } from '@/lib/supabase'
+import type {
+  BlogPost,
+  Project,
+  SiteConfig,
+  Skill,
+  SkillCategory,
+  TimelineItem,
+} from '@/lib/supabase'
 
 function sanitizeConfig(config: SiteConfig): SiteConfig {
   return {
@@ -140,4 +147,14 @@ export async function getAllSkillsData() {
     categories: (categories || []) as SkillCategory[],
     skills: (skills || []) as Skill[],
   }
+}
+
+export async function getTimelineItems(): Promise<TimelineItem[]> {
+  const sb = supabasePublic
+  const { data, error } = await sb
+    .from('timeline_items')
+    .select('*')
+    .order('order_index', { ascending: true })
+  if (error) return []
+  return (data || []) as TimelineItem[]
 }

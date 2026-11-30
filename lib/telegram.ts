@@ -57,7 +57,9 @@ export async function notifyNewContactMessage(msg: {
   email: string
   message: string
 }) {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '')
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.vercel.app'
+  ).replace(/\/$/, '')
   const preview =
     msg.message.length > 800 ? msg.message.slice(0, 800) + '...' : msg.message
 

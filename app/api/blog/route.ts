@@ -3,6 +3,8 @@ import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
 import { pickBlogFields } from '@/lib/validation'
+import { logAudit } from '@/lib/audit'
+import { getClientIp } from '@/lib/rate-limit'
 
 export async function GET() {
   const { response } = await requireAdmin()
@@ -29,7 +31,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const { response } = await requireAdmin()
+  const { user, response } = await requireAdmin()
   if (response) return response
 
   const body = await req.json()
@@ -45,7 +47,16 @@ export async function POST(req: NextRequest) {
     .single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+  void logAudit({
+    action: 'create',
+    entity: 'blog',
+    detail: String(payload.title || ''),
+    actorEmail: user?.email,
+    ip: getClientIp(req.headers),
+  })
+
   revalidatePath('/')
   revalidatePath('/blog')
+  revalidatePath('/rss.xml')
   return NextResponse.json(data)
 }

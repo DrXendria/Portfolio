@@ -6,6 +6,7 @@ import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
 import ReadingProgress from '@/components/ui/ReadingProgress'
 import { estimateReadingTime, formatDate, slugify } from '@/lib/utils'
+import { highlightCodeToHtml } from '@/lib/syntax-highlight'
 import { useLocale } from '@/app/providers'
 import type { BlogPost } from '@/lib/supabase'
 
@@ -78,6 +79,13 @@ export default function BlogPostClient({ post }: Props) {
 
     preBlocks.forEach((pre) => {
       pre.style.position = 'relative'
+      const codeEl = pre.querySelector('code')
+      const rawCode = codeEl?.textContent || pre.textContent || ''
+      if (codeEl && rawCode && !codeEl.dataset.highlighted) {
+        codeEl.innerHTML = highlightCodeToHtml(rawCode)
+        codeEl.dataset.highlighted = '1'
+      }
+
       const existing = pre.querySelector('.code-copy-btn')
       if (existing) existing.remove()
 
@@ -88,9 +96,8 @@ export default function BlogPostClient({ post }: Props) {
       btn.textContent = locale === 'en' ? 'Copy' : 'Kopyala'
 
       const onClick = async () => {
-        const codeText = pre.querySelector('code')?.textContent || pre.textContent || ''
         try {
-          await navigator.clipboard.writeText(codeText)
+          await navigator.clipboard.writeText(rawCode)
           btn.textContent = locale === 'en' ? 'Copied ✓' : 'Kopyalandı ✓'
           setTimeout(() => {
             btn.textContent = locale === 'en' ? 'Copy' : 'Kopyala'

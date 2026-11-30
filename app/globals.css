@@ -224,6 +224,26 @@ body {
   color: inherit;
   font-size: 0.86rem;
 }
+.hl-comment {
+  color: #64748b;
+  font-style: italic;
+}
+.hl-string {
+  color: #34d399;
+}
+.hl-number {
+  color: #fbbf24;
+}
+.hl-keyword {
+  color: #fb923c;
+  font-weight: 500;
+}
+.hl-fn {
+  color: #38bdf8;
+}
+.hl-type {
+  color: #c084fc;
+}
 .prose-content blockquote {
   border-left: 3px solid var(--accent);
   background: var(--accent-soft);
@@ -247,4 +267,23 @@ body {
   border: none;
   border-top: 1px solid var(--rule);
   margin: 2rem 0;
+}
+
+@media print {
+  :root,
+  .dark,
+  [data-theme='dark'] {
+    --bg: #ffffff !important;
+    --bg-card: #ffffff !important;
+    --bg-elevated: #f8fafc !important;
+    --ink: #0f172a !important;
+    --ink-secondary: #334155 !important;
+    --ink-muted: #64748b !important;
+    --rule: #e2e8f0 !important;
+    --accent: #ea580c !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
 }

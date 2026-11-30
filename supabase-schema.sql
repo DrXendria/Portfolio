@@ -14,6 +14,7 @@ create table if not exists projects (
   live_url text default '',
   github_url text default '',
   image_url text default '',
+  gallery text[] default '{}',
   featured boolean default false,
   order_index int default 0,
   views int default 0,
@@ -83,6 +84,32 @@ create table if not exists site_config (
   updated_at timestamptz default now()
 );
 
+-- Timeline (Education, Experience, Certificates, Awards)
+create table if not exists timeline_items (
+  id uuid primary key default gen_random_uuid(),
+  type text not null default 'education',
+  title text not null,
+  title_en text default '',
+  organization text default '',
+  period text default '',
+  description text default '',
+  description_en text default '',
+  url text default '',
+  order_index int default 0,
+  created_at timestamptz default now()
+);
+
+-- Audit Logs (Admin activity trail)
+create table if not exists audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  action text not null,
+  entity text not null,
+  detail text default '',
+  actor_email text default '',
+  ip text default '',
+  created_at timestamptz default now()
+);
+
 -- RLS: public read for portfolio data; admin writes go through authenticated API routes
 alter table projects enable row level security;
 alter table blog_posts enable row level security;
@@ -90,9 +117,12 @@ alter table skill_categories enable row level security;
 alter table skills enable row level security;
 alter table messages enable row level security;
 alter table site_config enable row level security;
+alter table timeline_items enable row level security;
+alter table audit_logs enable row level security;
 
 create policy "Public read projects" on projects for select using (true);
 create policy "Public read published posts" on blog_posts for select using (published = true);
 create policy "Public read skill categories" on skill_categories for select using (true);
 create policy "Public read skills" on skills for select using (true);
 create policy "Public read config" on site_config for select using (true);
+create policy "Public read timeline" on timeline_items for select using (true);

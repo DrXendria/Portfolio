@@ -21,6 +21,7 @@ const empty = (): Partial<Project> => ({
   live_url: '',
   github_url: '',
   image_url: '',
+  gallery: [],
   featured: false,
   order_index: 0,
 })
@@ -42,6 +43,7 @@ export default function AdminProjects() {
   const [dragId, setDragId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const galleryRef = useRef<HTMLInputElement>(null)
 
   const load = () =>
     fetch('/api/projects')
@@ -116,6 +118,32 @@ export default function AdminProjects() {
       toast.success('Görsel yüklendi')
     } catch {
       toast.error('Görsel yüklenemedi')
+    }
+    setUploading(false)
+  }
+
+  const uploadGalleryImages = async (files: FileList) => {
+    setUploading(true)
+    try {
+      const supabase = createBrowserSupabase()
+      const uploadedUrls: string[] = []
+      for (const file of Array.from(files)) {
+        const ext = file.name.split('.').pop() || 'png'
+        const fileName = `projects/gallery-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
+        const { error } = await supabase.storage
+          .from('images')
+          .upload(fileName, file, { upsert: true })
+        if (error) throw error
+        const { data } = supabase.storage.from('images').getPublicUrl(fileName)
+        uploadedUrls.push(data.publicUrl)
+      }
+      setEditing((p) => ({
+        ...p!,
+        gallery: [...(p?.gallery || []), ...uploadedUrls],
+      }))
+      toast.success(`${uploadedUrls.length} galeri görseli yüklendi`)
+    } catch {
+      toast.error('Galeri görseli yüklenemedi')
     }
     setUploading(false)
   }
@@ -303,7 +331,60 @@ export default function AdminProjects() {
               className="w-full rounded-md border border-dashed border-rule-strong hover:border-accent py-4 font-mono text-xs text-ink-secondary hover:text-accent transition-colors flex items-center justify-center gap-2"
             >
               <Upload className="w-4 h-4" />
-              {uploading ? 'Yükleniyor...' : 'Görsel Seç'}
+              {uploading ? 'Yükleniyor...' : 'Kapak Görseli Seç'}
+            </button>
+          </div>
+
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
+              Ekran Görüntüleri / Galeri (Çoklu Seçim)
+            </p>
+            {(editing.gallery || []).length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
+                {(editing.gallery || []).map((url, idx) => (
+                  <div
+                    key={`${url}-${idx}`}
+                    className="relative aspect-[16/10] rounded-lg border border-rule overflow-hidden"
+                  >
+                    <img src={url} alt={`gallery-${idx}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditing((p) => ({
+                          ...p!,
+                          gallery: (p?.gallery || []).filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="absolute top-1.5 right-1.5 rounded bg-black/75 p-1 text-white hover:bg-red-700"
+                      aria-label="Görseli kaldır"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <input
+              ref={galleryRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                  uploadGalleryImages(e.target.files)
+                  e.target.value = ''
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => galleryRef.current?.click()}
+              disabled={uploading}
+              className="w-full rounded-md border border-dashed border-rule-strong hover:border-cyan-500/60 py-3 font-mono text-xs text-ink-secondary hover:text-cyan-500 transition-colors flex items-center justify-center gap-2"
+            >
+              <Upload className="w-4 h-4" />
+              {uploading ? 'Yükleniyor...' : '+ Galeriye Görsel Ekle'}
             </button>
           </div>
 

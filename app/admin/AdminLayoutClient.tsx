@@ -4,9 +4,11 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import {
+  CalendarClock,
   ExternalLink,
   FileText,
   FolderKanban,
+  Image as ImageIcon,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -15,6 +17,7 @@ import {
   Moon,
   PenSquare,
   Settings,
+  ShieldAlert,
   Sun,
   X,
 } from 'lucide-react'
@@ -26,9 +29,12 @@ const navItems = [
   { href: '/admin/projects', label: 'Projeler', icon: FolderKanban },
   { href: '/admin/blog', label: 'Yazılar', icon: PenSquare },
   { href: '/admin/skills', label: 'Yetenekler', icon: Layers },
+  { href: '/admin/timeline', label: 'Timeline', icon: CalendarClock },
   { href: '/admin/messages', label: 'Mesajlar', icon: Mail },
+  { href: '/admin/media', label: 'Medya', icon: ImageIcon },
   { href: '/admin/settings', label: 'Site Ayarları', icon: Settings },
   { href: '/admin/cv', label: 'CV', icon: FileText },
+  { href: '/admin/audit', label: 'Audit Log', icon: ShieldAlert },
 ]
 
 export default function AdminLayoutClient({ children }: { children: React.ReactNode }) {
