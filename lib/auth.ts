@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 import { createServerSupabase } from '@/lib/supabase-server'
+import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session'
 
 type CachedUser = {
   id: string
@@ -10,6 +12,11 @@ type CachedUser = {
 const VERIFY_TTL_MS = 60 * 1000 // 60s verification cache per verified access token
 const verifiedTokenCache = new Map<string, CachedUser>()
 const inflightVerifications = new Map<string, Promise<CachedUser | null>>()
+
+export function invalidateTokenCache(token?: string) {
+  if (token) verifiedTokenCache.delete(token)
+  else verifiedTokenCache.clear()
+}
 
 function cleanupCache(now: number) {
   if (verifiedTokenCache.size <= 100) return
@@ -54,9 +61,18 @@ async function verifyUserWithDedup(
 }
 
 export async function requireAdmin() {
+  const rawSess = cookies().get(ADMIN_SESSION_COOKIE)?.value
+  const adminSess = await verifyAdminSessionToken(rawSess)
+  if (!adminSess) {
+    return {
+      user: null,
+      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    }
+  }
+
   const sb = createServerSupabase()
 
-  // Read access token locally from cookie (0 network calls)
+  // Read access token locally from HttpOnly cookie
   const {
     data: { session },
   } = await sb.auth.getSession()
@@ -72,6 +88,13 @@ export async function requireAdmin() {
   // Verify token against Supabase Auth (deduplicated + cached for 60s)
   const user = await verifyUserWithDedup(accessToken, sb)
   if (!user) {
+    return {
+      user: null,
+      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    }
+  }
+
+  if (user.email?.toLowerCase() !== adminSess.email.toLowerCase()) {
     return {
       user: null,
       response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),

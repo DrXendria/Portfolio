@@ -1,6 +1,5 @@
 'use client'
-import { useState } from 'react'
-import { createBrowserSupabase } from '@/lib/supabase-browser'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { Lock } from 'lucide-react'
@@ -11,25 +10,44 @@ export default function AdminLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [notice, setNotice] = useState('')
   const router = useRouter()
+
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get('reason')
+    if (reason === 'timeout' || reason === 'expired') {
+      setNotice('Güvenlik nedeniyle oturumun sonlandırıldı. Lütfen tekrar giriş yap.')
+    }
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email || !password) return
     setLoading(true)
-    const sb = createBrowserSupabase()
-    const { error } = await sb.auth.signInWithPassword({ email, password })
-    if (error) {
-      const msg = error.message.toLowerCase().includes('rate limit')
-        ? 'Çok fazla istek yapıldı, 1-2 dakika bekleyip tekrar dene.'
-        : 'Giriş başarısız: ' + error.message
-      toast.error(msg)
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(data.error || 'Giriş başarısız')
+        setLoading(false)
+        return
+      }
+      try {
+        sessionStorage.setItem('cica_admin_tab', '1')
+      } catch {
+        // Ignore storage restrictions
+      }
+      toast.success('Giriş başarılı')
+      router.replace('/admin/dashboard')
+      router.refresh()
+    } catch {
+      toast.error('Bağlantı hatası')
       setLoading(false)
-      return
     }
-    toast.success('Giriş başarılı')
-    router.replace('/admin/dashboard')
-    router.refresh()
   }
 
   return (
@@ -47,6 +65,12 @@ export default function AdminLogin() {
           </div>
         </div>
 
+        {notice && (
+          <div className="mb-4 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+            {notice}
+          </div>
+        )}
+
         <form onSubmit={handleLogin} className="space-y-4">
           <Input
             label="E-posta"
@@ -55,7 +79,6 @@ export default function AdminLogin() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@example.com"
           />
           <Input
             label="Şifre"
@@ -64,7 +87,6 @@ export default function AdminLogin() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
           />
           <Button type="submit" disabled={loading} className="w-full mt-2">
             {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}

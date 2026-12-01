@@ -1,9 +1,14 @@
+'use client'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
+import { useLocale } from '@/app/providers'
 
 export default function NotFound() {
+  const { locale } = useLocale()
+  const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
+
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar />
@@ -13,17 +18,20 @@ export default function NotFound() {
             404
           </span>
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink mb-4">
-            Sayfa bulunamadı
+            {t('Sayfa bulunamadı', 'Page not found')}
           </h1>
           <p className="text-sm text-ink-secondary leading-relaxed mb-8">
-            Aradığın sayfa taşınmış, kaldırılmış veya hiç var olmamış olabilir.
+            {t(
+              'Aradığın sayfa taşınmış, kaldırılmış veya hiç var olmamış olabilir.',
+              'The page you are looking for may have been moved, removed, or never existed.'
+            )}
           </p>
           <Link
             href="/"
             className="inline-flex items-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-5 py-2.5 text-sm font-medium transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Ana Sayfaya Dön
+            {t('Ana Sayfaya Dön', 'Back to Home')}
           </Link>
         </div>
       </main>

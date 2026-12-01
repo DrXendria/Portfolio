@@ -51,7 +51,7 @@ export default function TimelineSection({ items }: { items: TimelineItem[] }) {
   if (!items || items.length === 0) return null
 
   return (
-    <section className="max-w-5xl mx-auto px-6 py-20 border-t border-rule">
+    <section id="timeline" className="max-w-5xl mx-auto px-6 py-20 border-t border-rule scroll-mt-20">
       <SectionHeader
         index={t('Yolculuk', 'Journey')}
         title={t('Eğitim, Deneyim & Sertifikalar', 'Education, Experience & Certifications')}

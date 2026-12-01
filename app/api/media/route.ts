@@ -29,7 +29,7 @@ export async function GET() {
       if (error || !Array.isArray(data)) return
 
       for (const file of data) {
-        if (!file.name || file.name === '.emptyFolderPlaceholder') continue
+        if (!file.id || !file.name || file.name === '.emptyFolderPlaceholder') continue
         const fullPath = `${folder}/${file.name}`
         const { data: pub } = supabaseAdmin.storage.from('images').getPublicUrl(fullPath)
         allFiles.push({

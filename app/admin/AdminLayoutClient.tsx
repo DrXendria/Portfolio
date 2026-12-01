@@ -21,8 +21,10 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { createBrowserSupabase } from '@/lib/supabase-browser'
 import { useTheme } from '@/app/providers'
+
+const IDLE_LIMIT_MS = 30 * 60 * 1000 // 30 minutes inactivity timeout
+const TAB_KEY = 'cica_admin_tab'
 
 const navItems = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -53,30 +55,68 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
       setChecking(false)
       return
     }
-    const sb = createBrowserSupabase()
-    sb.auth.getSession().then(({ data }) => {
-      if (!data.session) {
-        router.replace('/admin/login')
-      }
-      setChecking(false)
-    })
 
-    const {
-      data: { subscription },
-    } = sb.auth.onAuthStateChange((_event, session) => {
-      if (!session && pathname !== '/admin/login') {
-        router.replace('/admin/login')
-      }
-    })
+    // Require an active tab sessionStorage marker so closing the tab/browser forces re-login
+    let hasTabSession = false
+    try {
+      hasTabSession = sessionStorage.getItem(TAB_KEY) === '1'
+    } catch {
+      hasTabSession = false
+    }
 
-    return () => subscription.unsubscribe()
+    if (!hasTabSession) {
+      fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+      router.replace('/admin/login?reason=expired')
+      return
+    }
+
+    setChecking(false)
+
+    // Client-side inactivity auto-logout timer (mirrors server-side 30m idle check)
+    let timer: ReturnType<typeof setTimeout>
+    let lastActivity = Date.now()
+
+    const resetTimer = () => {
+      clearTimeout(timer)
+      timer = setTimeout(async () => {
+        try {
+          sessionStorage.removeItem(TAB_KEY)
+        } catch {
+          // Ignore
+        }
+        await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+        toast.error('Hareketsizlik nedeniyle oturum kapatıldı')
+        router.replace('/admin/login?reason=timeout')
+      }, IDLE_LIMIT_MS)
+    }
+
+    const onActivity = () => {
+      const now = Date.now()
+      if (now - lastActivity < 5000) return
+      lastActivity = now
+      resetTimer()
+    }
+
+    resetTimer()
+    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'] as const
+    events.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true }))
+
+    return () => {
+      clearTimeout(timer)
+      events.forEach((ev) => window.removeEventListener(ev, onActivity))
+    }
   }, [pathname === '/admin/login', router])
 
   const logout = async () => {
-    const sb = createBrowserSupabase()
-    await sb.auth.signOut()
+    try {
+      sessionStorage.removeItem(TAB_KEY)
+    } catch {
+      // Ignore
+    }
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
     toast.success('Çıkış yapıldı')
     router.replace('/admin/login')
+    router.refresh()
   }
 
   if (pathname === '/admin/login') return <>{children}</>

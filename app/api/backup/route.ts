@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': `attachment; filename="portfolio-backup-${dateStamp}.json"`,
+      'Cache-Control': 'no-store',
     },
   })
 }
