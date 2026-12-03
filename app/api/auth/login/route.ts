@@ -5,13 +5,17 @@ import {
   createAdminSessionToken,
   getAdminSessionCookieOptions,
 } from '@/lib/admin-session'
-import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { checkPersistentRateLimit, getClientIp } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req.headers)
 
-  const { allowed, retryAfterSec } = checkRateLimit(`admin-login:${ip}`, 5, 15 * 60 * 1000)
+  const { allowed, retryAfterSec } = await checkPersistentRateLimit(
+    `admin-login:${ip}`,
+    5,
+    15 * 60 * 1000
+  )
   if (!allowed) {
     void logAudit({
       action: 'login_blocked',
@@ -76,6 +80,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Erişim reddedildi.' }, { status: 403 })
   }
 
+  // If verified TOTP 2FA factor exists, issue challenge before minting admin session cookie
+  const { data: factorsData } = await sb.auth.mfa.listFactors()
+  const verifiedTotp = (factorsData?.totp || []).filter((f) => f.status === 'verified')
+
+  if (verifiedTotp.length > 0) {
+    const primaryFactor = verifiedTotp[0]
+    const { data: challengeData, error: challengeErr } = await sb.auth.mfa.challenge({
+      factorId: primaryFactor.id,
+    })
+    if (challengeErr || !challengeData) {
+      return NextResponse.json(
+        { error: '2FA doğrulaması başlatılamadı. Lütfen tekrar dene.' },
+        { status: 500 }
+      )
+    }
+    return NextResponse.json({
+      ok: true,
+      mfaRequired: true,
+      factorId: primaryFactor.id,
+      challengeId: challengeData.id,
+    })
+  }
+
   const token = await createAdminSessionToken(data.user.email || email)
   if (!token) {
     return NextResponse.json(
@@ -84,7 +111,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const res = NextResponse.json({ ok: true })
+  const res = NextResponse.json({ ok: true, mfaRequired: false })
   res.cookies.set(ADMIN_SESSION_COOKIE, token, getAdminSessionCookieOptions())
 
   void logAudit({

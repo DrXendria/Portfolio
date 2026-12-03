@@ -12,7 +12,7 @@ export default function NotFound() {
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-6 py-24">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-6 py-24">
         <div className="text-center max-w-md">
           <span className="inline-block font-mono text-xs font-semibold px-3 py-1 rounded-full bg-orange-500/12 text-accent border border-orange-500/25 mb-4">
             404

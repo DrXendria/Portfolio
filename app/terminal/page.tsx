@@ -40,6 +40,7 @@ export default async function TerminalPage() {
       posts={posts}
       categories={skillsData.categories}
       skills={skillsData.skills}
+      languages={skillsData.languages}
       timeline={timeline}
     />
   )

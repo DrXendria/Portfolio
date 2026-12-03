@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   ArrowLeft,
   ChevronLeft,
@@ -14,6 +15,7 @@ import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
 import { useLocale } from '@/app/providers'
 import { getTagChipStyle } from '@/lib/neon-palette'
+import { isOptimizableImageUrl } from '@/lib/utils'
 import type { Project } from '@/lib/supabase'
 
 type Props = { project: Project }
@@ -71,7 +73,7 @@ export default function ProjectDetailClient({ project }: Props) {
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <article className="max-w-3xl mx-auto px-6 py-14 sm:py-20">
           <Link
             href="/projects"
@@ -132,12 +134,16 @@ export default function ProjectDetailClient({ project }: Props) {
             <button
               type="button"
               onClick={() => setLightboxIdx(0)}
-              className="group relative block w-full mt-10 rounded-2xl overflow-hidden border border-rule shadow-md bg-card text-left"
+              className="group relative block w-full aspect-[16/9] mt-10 rounded-2xl overflow-hidden border border-rule shadow-md bg-card text-left"
             >
-              <img
+              <Image
                 src={project.image_url}
                 alt={title}
-                className="w-full h-auto max-h-[480px] object-cover group-hover:scale-[1.01] transition-transform duration-300"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 768px"
+                unoptimized={!isOptimizableImageUrl(project.image_url)}
+                className="object-cover group-hover:scale-[1.01] transition-transform duration-300"
               />
               <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-black/70 text-white px-2.5 py-1 text-xs font-mono opacity-0 group-hover:opacity-100 transition-opacity">
                 <ZoomIn className="w-3.5 h-3.5" />
@@ -169,11 +175,13 @@ export default function ProjectDetailClient({ project }: Props) {
                       onClick={() => setLightboxIdx(globalIdx >= 0 ? globalIdx : 0)}
                       className="group relative rounded-xl overflow-hidden border border-rule bg-card aspect-[16/10] hover:border-orange-500/45 transition-all"
                     >
-                      <img
+                      <Image
                         src={imgUrl}
                         alt={`${title} #${idx + 2}`}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        fill
+                        sizes="(max-width: 640px) 100vw, 384px"
+                        unoptimized={!isOptimizableImageUrl(imgUrl)}
+                        className="object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <span className="absolute bottom-2 right-2 rounded-md bg-black/70 text-white p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                         <ZoomIn className="w-3.5 h-3.5" />

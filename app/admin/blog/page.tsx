@@ -2,10 +2,12 @@
 import { useEffect, useState, useRef } from 'react'
 import toast from 'react-hot-toast'
 import dynamic from 'next/dynamic'
-import { ArrowLeft, ChevronDown, ChevronUp, Eye, GripVertical, PenLine, Plus, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Eye, GripVertical, PenLine, Plus, Upload, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
+import AdminModal from '@/components/admin/AdminModal'
 import { formatDate, slugify } from '@/lib/utils'
+import { sanitizePreviewHtml } from '@/lib/sanitize-client'
 import { uploadMediaFile } from '@/lib/upload-client'
 import type { BlogPost } from '@/lib/supabase'
 
@@ -42,6 +44,7 @@ function reorderList<T>(list: T[], from: number, to: number): T[] {
 export default function AdminBlog() {
   const [posts, setPosts] = useState<BlogPost[]>([])
   const [editing, setEditing] = useState<Partial<BlogPost> | null>(null)
+  const [initialSnap, setInitialSnap] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -102,6 +105,7 @@ export default function AdminBlog() {
 
   const startEdit = (post: Partial<BlogPost>, isExisting: boolean) => {
     setEditing(post)
+    setInitialSnap(JSON.stringify(post))
     setTagsInput((post.tags || []).join(', '))
     setSlugTouched(isExisting)
     setActiveLang('tr')
@@ -160,270 +164,6 @@ export default function AdminBlog() {
     } else {
       toast.error('Silinemedi')
     }
-  }
-
-  if (editing !== null) {
-    return (
-      <div className="p-6 sm:p-8 max-w-3xl">
-        <button
-          type="button"
-          onClick={() => setEditing(null)}
-          className="inline-flex items-center gap-2 font-mono text-xs text-ink-muted hover:text-accent mb-6"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Geri
-        </button>
-
-        <h1 className="font-display text-3xl font-bold text-ink mb-6">
-          {editing.id ? 'Yazıyı Düzenle' : 'Yeni Yazı'}
-        </h1>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div className="inline-flex rounded-md border border-rule bg-card p-0.5">
-            {(['tr', 'en'] as const).map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => setActiveLang(lang)}
-                className={`px-4 py-1.5 rounded font-mono text-xs transition-colors ${
-                  activeLang === lang
-                    ? 'bg-orange-600 text-white'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                {lang === 'tr' ? 'Türkçe' : 'English'}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setPreviewMode((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-              previewMode
-                ? 'border-accent bg-accent-soft text-accent'
-                : 'border-rule bg-card text-ink-secondary hover:text-ink'
-            }`}
-          >
-            {previewMode ? (
-              <>
-                <PenLine className="w-3.5 h-3.5" />
-                Düzenlemeye Dön
-              </>
-            ) : (
-              <>
-                <Eye className="w-3.5 h-3.5" />
-                Taslak Önizle
-              </>
-            )}
-          </button>
-        </div>
-
-        {previewMode ? (
-          <div className="rounded-2xl border border-rule bg-card p-6 sm:p-8 space-y-6">
-            {(editing.tags || []).length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {(editing.tags || []).map((tag) => (
-                  <span
-                    key={tag}
-                    className="font-mono text-xs px-2.5 py-1 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-            )}
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-tight">
-              {(activeLang === 'en' ? editing.title_en || editing.title : editing.title) ||
-                'Başlıksız Yazı'}
-            </h2>
-            {(activeLang === 'en' ? editing.excerpt_en || editing.excerpt : editing.excerpt) && (
-              <p className="text-base text-ink-secondary leading-relaxed">
-                {activeLang === 'en' ? editing.excerpt_en || editing.excerpt : editing.excerpt}
-              </p>
-            )}
-            {editing.cover_image && (
-              <div className="rounded-xl overflow-hidden border border-rule">
-                <img
-                  src={editing.cover_image}
-                  alt="cover preview"
-                  className="w-full h-auto max-h-[360px] object-cover"
-                />
-              </div>
-            )}
-            <div
-              className="prose-content pt-4 border-t border-rule"
-              dangerouslySetInnerHTML={{
-                __html:
-                  (activeLang === 'en'
-                    ? editing.content_en || editing.content
-                    : editing.content) || '<p>Henüz içerik yazılmadı.</p>',
-              }}
-            />
-            <div className="flex gap-3 pt-4 border-t border-rule">
-              <Button onClick={save} disabled={loading || uploading}>
-                {loading ? 'Kaydediliyor...' : 'Kaydet'}
-              </Button>
-              <Button variant="ghost" onClick={() => setPreviewMode(false)}>
-                Düzenlemeye Dön
-              </Button>
-            </div>
-          </div>
-        ) : (
-        <div className="space-y-5">
-          {activeLang === 'tr' ? (
-            <>
-              <Input
-                label="Başlık (TR)"
-                value={editing.title || ''}
-                onChange={(e) => {
-                  const title = e.target.value
-                  setEditing((p) => ({
-                    ...p!,
-                    title,
-                    slug: !slugTouched ? slugify(title) : p?.slug || '',
-                  }))
-                }}
-              />
-              <Input
-                label="Slug (URL)"
-                value={editing.slug || ''}
-                onChange={(e) => {
-                  setSlugTouched(true)
-                  setEditing((p) => ({ ...p!, slug: e.target.value }))
-                }}
-              />
-              <Input
-                label="Özet (TR)"
-                value={editing.excerpt || ''}
-                onChange={(e) => setEditing((p) => ({ ...p!, excerpt: e.target.value }))}
-              />
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
-                  İçerik (TR)
-                </p>
-                <RichEditor
-                  key="editor-tr"
-                  content={editing.content || ''}
-                  onChange={(c) => setEditing((p) => ({ ...p!, content: c }))}
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <Input
-                label="Başlık (EN)"
-                value={editing.title_en || ''}
-                onChange={(e) => setEditing((p) => ({ ...p!, title_en: e.target.value }))}
-              />
-              <Input
-                label="Özet (EN)"
-                value={editing.excerpt_en || ''}
-                onChange={(e) => setEditing((p) => ({ ...p!, excerpt_en: e.target.value }))}
-              />
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
-                  İçerik (EN)
-                </p>
-                <RichEditor
-                  key="editor-en"
-                  content={editing.content_en || ''}
-                  onChange={(c) => setEditing((p) => ({ ...p!, content_en: c }))}
-                />
-              </div>
-            </>
-          )}
-
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
-              Kapak Görseli
-            </p>
-            {editing.cover_image && (
-              <div className="relative w-full h-48 mb-3 rounded-lg border border-rule overflow-hidden">
-                <img
-                  src={editing.cover_image}
-                  alt="preview"
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setEditing((p) => ({ ...p!, cover_image: '' }))}
-                  className="absolute top-2 right-2 inline-flex items-center gap-1 rounded bg-black/75 px-2.5 py-1 text-xs text-white hover:bg-red-700"
-                >
-                  <X className="w-3.5 h-3.5" /> Kaldır
-                </button>
-              </div>
-            )}
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) uploadImage(f)
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={uploading}
-              className="w-full rounded-md border border-dashed border-rule-strong hover:border-accent py-4 font-mono text-xs text-ink-secondary hover:text-accent transition-colors flex items-center justify-center gap-2"
-            >
-              <Upload className="w-4 h-4" />
-              {uploading ? 'Yükleniyor...' : 'Görsel Seç'}
-            </button>
-          </div>
-
-          <Input
-            label="Etiketler (virgülle ayır)"
-            placeholder="siber güvenlik, web, linux"
-            value={tagsInput}
-            onChange={(e) => {
-              setTagsInput(e.target.value)
-              setEditing((p) => ({
-                ...p!,
-                tags: e.target.value
-                  .split(',')
-                  .map((t) => t.trim())
-                  .filter(Boolean),
-              }))
-            }}
-          />
-
-          <div className="flex flex-wrap gap-6 pt-1">
-            <label className="flex items-center gap-2.5 text-sm text-ink-secondary cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editing.published || false}
-                onChange={(e) => setEditing((p) => ({ ...p!, published: e.target.checked }))}
-                className="w-4 h-4"
-              />
-              Yayınla
-            </label>
-            <label className="flex items-center gap-2.5 text-sm text-ink-secondary cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editing.featured || false}
-                onChange={(e) => setEditing((p) => ({ ...p!, featured: e.target.checked }))}
-                className="w-4 h-4"
-              />
-              Öne Çıkar (Ana sayfada göster)
-            </label>
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            <Button onClick={save} disabled={loading || uploading}>
-              {loading ? 'Kaydediliyor...' : 'Kaydet'}
-            </Button>
-            <Button variant="ghost" onClick={() => setEditing(null)}>
-              İptal
-            </Button>
-          </div>
-        </div>
-        )}
-      </div>
-    )
   }
 
   return (
@@ -564,6 +304,267 @@ export default function AdminBlog() {
           </p>
         )}
       </div>
+
+      <AdminModal
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        dirty={editing !== null && JSON.stringify(editing) !== initialSnap}
+        title={editing?.id ? 'Yazıyı Düzenle' : 'Yeni Yazı'}
+        subtitle="Writing"
+        size="2xl"
+        headerExtra={
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-md border border-rule bg-card p-0.5">
+              {(['tr', 'en'] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => setActiveLang(lang)}
+                  className={`px-3 py-1 rounded font-mono text-xs transition-colors ${
+                    activeLang === lang
+                      ? 'bg-orange-600 text-white'
+                      : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  {lang.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPreviewMode((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                previewMode
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-rule bg-card text-ink-secondary hover:text-ink'
+              }`}
+            >
+              {previewMode ? (
+                <>
+                  <PenLine className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Düzenle</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Önizle</span>
+                </>
+              )}
+            </button>
+          </div>
+        }
+        footer={
+          <>
+            {previewMode && (
+              <Button variant="ghost" size="sm" onClick={() => setPreviewMode(false)}>
+                Düzenlemeye Dön
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
+              İptal
+            </Button>
+            <Button onClick={save} disabled={loading || uploading} size="sm">
+              {loading ? 'Kaydediliyor...' : 'Kaydet'}
+            </Button>
+          </>
+        }
+      >
+        {editing &&
+          (previewMode ? (
+            <div className="space-y-6">
+              {(editing.tags || []).length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {(editing.tags || []).map((tag) => (
+                    <span
+                      key={tag}
+                      className="font-mono text-xs px-2.5 py-1 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-tight">
+                {(activeLang === 'en' ? editing.title_en || editing.title : editing.title) ||
+                  'Başlıksız Yazı'}
+              </h2>
+              {(activeLang === 'en'
+                ? editing.excerpt_en || editing.excerpt
+                : editing.excerpt) && (
+                <p className="text-base text-ink-secondary leading-relaxed">
+                  {activeLang === 'en'
+                    ? editing.excerpt_en || editing.excerpt
+                    : editing.excerpt}
+                </p>
+              )}
+              {editing.cover_image && (
+                <div className="rounded-xl overflow-hidden border border-rule">
+                  <img
+                    src={editing.cover_image}
+                    alt="cover preview"
+                    className="w-full h-auto max-h-[360px] object-cover"
+                  />
+                </div>
+              )}
+              <div
+                className="prose-content pt-4 border-t border-rule"
+                dangerouslySetInnerHTML={{
+                  __html:
+                    sanitizePreviewHtml(
+                      activeLang === 'en'
+                        ? editing.content_en || editing.content
+                        : editing.content
+                    ) || '<p>Henüz içerik yazılmadı.</p>',
+                }}
+              />
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {activeLang === 'tr' ? (
+                <>
+                  <Input
+                    label="Başlık (TR)"
+                    value={editing.title || ''}
+                    onChange={(e) => {
+                      const title = e.target.value
+                      setEditing((p) => ({
+                        ...p!,
+                        title,
+                        slug: !slugTouched ? slugify(title) : p?.slug || '',
+                      }))
+                    }}
+                  />
+                  <Input
+                    label="Slug (URL)"
+                    value={editing.slug || ''}
+                    onChange={(e) => {
+                      setSlugTouched(true)
+                      setEditing((p) => ({ ...p!, slug: e.target.value }))
+                    }}
+                  />
+                  <Input
+                    label="Özet (TR)"
+                    value={editing.excerpt || ''}
+                    onChange={(e) => setEditing((p) => ({ ...p!, excerpt: e.target.value }))}
+                  />
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
+                      İçerik (TR)
+                    </p>
+                    <RichEditor
+                      key={`editor-tr-${editing.id || 'new'}`}
+                      content={editing.content || ''}
+                      onChange={(c) => setEditing((p) => ({ ...p!, content: c }))}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Input
+                    label="Başlık (EN)"
+                    value={editing.title_en || ''}
+                    onChange={(e) => setEditing((p) => ({ ...p!, title_en: e.target.value }))}
+                  />
+                  <Input
+                    label="Özet (EN)"
+                    value={editing.excerpt_en || ''}
+                    onChange={(e) => setEditing((p) => ({ ...p!, excerpt_en: e.target.value }))}
+                  />
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
+                      İçerik (EN)
+                    </p>
+                    <RichEditor
+                      key={`editor-en-${editing.id || 'new'}`}
+                      content={editing.content_en || ''}
+                      onChange={(c) => setEditing((p) => ({ ...p!, content_en: c }))}
+                    />
+                  </div>
+                </>
+              )}
+
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
+                  Kapak Görseli
+                </p>
+                {editing.cover_image && (
+                  <div className="relative w-full h-48 mb-3 rounded-lg border border-rule overflow-hidden">
+                    <img
+                      src={editing.cover_image}
+                      alt="preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setEditing((p) => ({ ...p!, cover_image: '' }))}
+                      className="absolute top-2 right-2 inline-flex items-center gap-1 rounded bg-black/75 px-2.5 py-1 text-xs text-white hover:bg-red-700"
+                    >
+                      <X className="w-3.5 h-3.5" /> Kaldır
+                    </button>
+                  </div>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) uploadImage(f)
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  className="w-full rounded-md border border-dashed border-rule-strong hover:border-accent py-4 font-mono text-xs text-ink-secondary hover:text-accent transition-colors flex items-center justify-center gap-2"
+                >
+                  <Upload className="w-4 h-4" />
+                  {uploading ? 'Yükleniyor...' : 'Görsel Seç'}
+                </button>
+              </div>
+
+              <Input
+                label="Etiketler (virgülle ayır)"
+                value={tagsInput}
+                onChange={(e) => {
+                  setTagsInput(e.target.value)
+                  setEditing((p) => ({
+                    ...p!,
+                    tags: e.target.value
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter(Boolean),
+                  }))
+                }}
+              />
+
+              <div className="flex flex-wrap gap-6 pt-1">
+                <label className="flex items-center gap-2.5 text-sm text-ink-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editing.published || false}
+                    onChange={(e) =>
+                      setEditing((p) => ({ ...p!, published: e.target.checked }))
+                    }
+                    className="w-4 h-4"
+                  />
+                  Yayınla
+                </label>
+                <label className="flex items-center gap-2.5 text-sm text-ink-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editing.featured || false}
+                    onChange={(e) => setEditing((p) => ({ ...p!, featured: e.target.checked }))}
+                    className="w-4 h-4"
+                  />
+                  Öne Çıkar (Ana sayfada göster)
+                </label>
+              </div>
+            </div>
+          ))}
+      </AdminModal>
     </div>
   )
 }

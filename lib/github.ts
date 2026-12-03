@@ -11,13 +11,17 @@ export type GithubRepo = {
   topics?: string[]
 }
 
+const GITHUB_USERNAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/
+
 export function extractGithubUsername(githubUrl: string | null | undefined): string | null {
   if (!githubUrl) return null
   try {
     const parsed = new URL(githubUrl.trim())
-    if (!parsed.hostname.toLowerCase().includes('github.com')) return null
+    const host = parsed.hostname.toLowerCase()
+    if (host !== 'github.com' && host !== 'www.github.com') return null
     const parts = parsed.pathname.split('/').filter(Boolean)
-    return parts[0] || null
+    const user = parts[0] || ''
+    return GITHUB_USERNAME_RE.test(user) ? user : null
   } catch {
     return null
   }

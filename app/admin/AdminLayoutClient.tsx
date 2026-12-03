@@ -4,6 +4,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import {
+  BookOpen,
   CalendarClock,
   ExternalLink,
   FileText,
@@ -32,6 +33,7 @@ const navItems = [
   { href: '/admin/blog', label: 'Yazılar', icon: PenSquare },
   { href: '/admin/skills', label: 'Yetenekler', icon: Layers },
   { href: '/admin/timeline', label: 'Timeline', icon: CalendarClock },
+  { href: '/admin/publications', label: 'Yayınlar', icon: BookOpen },
   { href: '/admin/messages', label: 'Mesajlar', icon: Mail },
   { href: '/admin/media', label: 'Medya', icon: ImageIcon },
   { href: '/admin/settings', label: 'Site Ayarları', icon: Settings },

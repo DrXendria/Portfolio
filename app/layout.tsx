@@ -4,6 +4,7 @@ import './globals.css'
 import { Toaster } from 'react-hot-toast'
 import { LocaleProvider } from './providers'
 import PageViewTracker from '@/components/ui/PageViewTracker'
+import { hasAnyPublications } from '@/lib/data'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
@@ -75,7 +76,9 @@ const themeInitScript = `
 })();
 `
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const hasPublications = await hasAnyPublications().catch(() => false)
+
   return (
     <html
       lang="tr"
@@ -89,7 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-sans bg-paper text-ink antialiased">
-        <LocaleProvider>
+        <LocaleProvider hasPublications={hasPublications}>
           <PageViewTracker />
           {children}
           <Toaster

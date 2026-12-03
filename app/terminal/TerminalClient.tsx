@@ -10,6 +10,7 @@ import type {
   SiteConfig,
   Skill,
   SkillCategory,
+  SpokenLanguage,
   TimelineItem,
 } from '@/lib/supabase'
 
@@ -38,6 +39,7 @@ type Props = {
   posts: BlogPost[]
   categories: SkillCategory[]
   skills: Skill[]
+  languages?: SpokenLanguage[]
   timeline: TimelineItem[]
 }
 
@@ -136,6 +138,7 @@ export default function TerminalClient({
   posts,
   categories,
   skills,
+  languages = [],
   timeline,
 }: Props) {
   const router = useRouter()
@@ -358,20 +361,48 @@ export default function TerminalClient({
       ]
     }
     if (dir === '~/skills') {
-      if (categories.length === 0) {
+      if (categories.length === 0 && languages.length === 0) {
         return [{ text: t('Henüz yetenek eklenmedi.', 'No skills added yet.'), tone: 'muted' }]
       }
-      return categories.map((cat) => {
+      const catLines: Line[] = categories.map((cat) => {
         const catName = locale === 'en' ? cat.name_en || cat.name : cat.name
         const list = skills
           .filter((s) => s.category_id === cat.id)
-          .map((s) => (locale === 'en' ? s.name_en || s.name : s.name))
+          .map((s) => {
+            const sName = locale === 'en' ? s.name_en || s.name : s.name
+            const badge = s.cert_name ? ` [${s.cert_name}${s.cert_score ? ` · ${s.cert_score}` : ''}]` : ''
+            return `${sName}${badge}`
+          })
           .join(', ')
         return {
           text: `${catName}: ${list || '—'}`,
           tone: 'normal' as const,
         }
       })
+
+      if (languages.length > 0) {
+        const langSummary = languages
+          .map((l) => {
+            const name = locale === 'en' ? l.name_en || l.name : l.name
+            const linked = l.timeline_item_id
+              ? timeline.find((tl) => tl.id === l.timeline_item_id)
+              : undefined
+            const certTitle =
+              l.cert_name ||
+              (linked ? (locale === 'en' ? linked.title_en || linked.title : linked.title) : '')
+            const certPart = certTitle
+              ? ` · ${certTitle}${l.cert_score ? ` ${l.cert_score}` : ''}`
+              : ''
+            return `${name} (${l.cefr}${certPart})`
+          })
+          .join(', ')
+        catLines.push({
+          text: `${t('Diller', 'Languages')}: ${langSummary}`,
+          tone: 'cyan',
+        })
+      }
+
+      return catLines
     }
     // ~/timeline
     if (timeline.length === 0) {
@@ -918,7 +949,7 @@ export default function TerminalClient({
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar />
-      <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-12 sm:py-16">
+      <main id="main-content" className="flex-1 max-w-4xl w-full mx-auto px-6 py-12 sm:py-16">
         <div
           onClick={() => inputRef.current?.focus()}
           className="rounded-2xl border border-rule-strong bg-[#0c0e16] text-zinc-200 shadow-2xl overflow-hidden cursor-text"

@@ -3,9 +3,11 @@ import { sanitizeInlineHtml, sanitizeRichHtml } from '@/lib/sanitize'
 import type {
   BlogPost,
   Project,
+  Publication,
   SiteConfig,
   Skill,
   SkillCategory,
+  SpokenLanguage,
   TimelineItem,
 } from '@/lib/supabase'
 
@@ -29,7 +31,16 @@ export async function getSiteConfig(): Promise<SiteConfig> {
 
 export async function getHomeData() {
   const sb = supabasePublic
-  const [projectsRes, postsOrderedRes, categoriesRes, skillsRes, configRes] = await Promise.all([
+  const [
+    projectsRes,
+    postsOrderedRes,
+    categoriesRes,
+    skillsRes,
+    configRes,
+    certsRes,
+    langsRes,
+    pubsRes,
+  ] = await Promise.all([
     sb.from('projects').select('*').eq('featured', true).order('order_index'),
     sb
       .from('blog_posts')
@@ -41,6 +52,13 @@ export async function getHomeData() {
     sb.from('skill_categories').select('*').eq('featured', true).order('order_index'),
     sb.from('skills').select('*').eq('featured', true).order('order_index'),
     sb.from('site_config').select('key, value'),
+    sb
+      .from('timeline_items')
+      .select('*')
+      .in('type', ['certificate', 'award'])
+      .order('order_index'),
+    sb.from('languages').select('*').order('order_index'),
+    sb.from('publications').select('*').eq('featured', true).order('order_index'),
   ])
 
   let postsData = postsOrderedRes.data
@@ -63,6 +81,9 @@ export async function getHomeData() {
     posts: (postsData || []) as BlogPost[],
     categories: (categoriesRes.data || []) as SkillCategory[],
     skills: (skillsRes.data || []) as Skill[],
+    languages: (langsRes.error ? [] : langsRes.data || []) as SpokenLanguage[],
+    publications: (pubsRes.error ? [] : pubsRes.data || []) as Publication[],
+    certificates: (certsRes.error ? [] : certsRes.data || []) as TimelineItem[],
     config: sanitizeConfig(rawConfig),
   }
 }
@@ -137,16 +158,34 @@ export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | n
   }
 }
 
+export async function getLanguages(): Promise<SpokenLanguage[]> {
+  const sb = supabasePublic
+  const { data, error } = await sb
+    .from('languages')
+    .select('*')
+    .order('order_index', { ascending: true })
+  if (error) return []
+  return (data || []) as SpokenLanguage[]
+}
+
 export async function getAllSkillsData() {
   const sb = supabasePublic
-  const [{ data: categories }, { data: skills }] = await Promise.all([
+  const [{ data: categories }, { data: skills }, langsRes, certsRes] = await Promise.all([
     sb.from('skill_categories').select('*').order('order_index'),
     sb.from('skills').select('*').order('order_index'),
+    sb.from('languages').select('*').order('order_index'),
+    sb
+      .from('timeline_items')
+      .select('*')
+      .in('type', ['certificate', 'award'])
+      .order('order_index'),
   ])
 
   return {
     categories: (categories || []) as SkillCategory[],
     skills: (skills || []) as Skill[],
+    languages: (langsRes.error ? [] : langsRes.data || []) as SpokenLanguage[],
+    certificates: (certsRes.error ? [] : certsRes.data || []) as TimelineItem[],
   }
 }
 
@@ -158,4 +197,24 @@ export async function getTimelineItems(): Promise<TimelineItem[]> {
     .order('order_index', { ascending: true })
   if (error) return []
   return (data || []) as TimelineItem[]
+}
+
+export async function getPublications(): Promise<Publication[]> {
+  const sb = supabasePublic
+  const { data, error } = await sb
+    .from('publications')
+    .select('*')
+    .order('order_index', { ascending: true })
+  if (error) return []
+  return (data || []) as Publication[]
+}
+
+export async function hasAnyPublications(): Promise<boolean> {
+  try {
+    const sb = supabasePublic
+    const { data, error } = await sb.from('publications').select('id').limit(1)
+    return !error && Array.isArray(data) && data.length > 0
+  } catch {
+    return false
+  }
 }

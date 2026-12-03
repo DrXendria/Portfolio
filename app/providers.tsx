@@ -4,7 +4,11 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 export type Locale = 'tr' | 'en'
 export type Theme = 'light' | 'dark'
 
-type LocaleContextType = { locale: Locale; setLocale: (l: Locale) => void }
+type LocaleContextType = {
+  locale: Locale
+  setLocale: (l: Locale) => void
+  hasPublications: boolean
+}
 type ThemeContextType = {
   theme: Theme
   setTheme: (t: Theme) => void
@@ -27,6 +31,7 @@ function applyThemeToDom(theme: Theme) {
 const LocaleContext = createContext<LocaleContextType>({
   locale: 'tr',
   setLocale: () => {},
+  hasPublications: false,
 })
 
 const ThemeContext = createContext<ThemeContextType>({
@@ -35,7 +40,13 @@ const ThemeContext = createContext<ThemeContextType>({
   toggleTheme: () => {},
 })
 
-export function LocaleProvider({ children }: { children: React.ReactNode }) {
+export function LocaleProvider({
+  children,
+  hasPublications = false,
+}: {
+  children: React.ReactNode
+  hasPublications?: boolean
+}) {
   const [locale, setLocaleState] = useState<Locale>('tr')
   const [theme, setThemeState] = useState<Theme>('light')
   const [mounted, setMounted] = useState(false)
@@ -105,7 +116,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       value={{ theme: mounted ? theme : 'light', setTheme, toggleTheme }}
     >
       <LocaleContext.Provider
-        value={{ locale: mounted ? locale : 'tr', setLocale }}
+        value={{ locale: mounted ? locale : 'tr', setLocale, hasPublications }}
       >
         {children}
       </LocaleContext.Provider>

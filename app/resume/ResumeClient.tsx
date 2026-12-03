@@ -49,7 +49,7 @@ export default function ResumeClient({ config }: Props) {
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-10 sm:py-14">
+      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-6 py-10 sm:py-14">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <Link

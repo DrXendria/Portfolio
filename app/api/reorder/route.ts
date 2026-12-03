@@ -11,6 +11,8 @@ const ALLOWED_TABLES = new Set([
   'skills',
   'blog_posts',
   'timeline_items',
+  'languages',
+  'publications',
 ])
 
 export async function POST(req: NextRequest) {
@@ -96,6 +98,15 @@ export async function POST(req: NextRequest) {
   if (table === 'timeline_items') {
     revalidatePath('/about')
     revalidatePath('/resume')
+  }
+  if (table === 'languages') {
+    revalidatePath('/skills')
+    revalidatePath('/terminal')
+  }
+  if (table === 'publications') {
+    revalidatePath('/', 'layout')
+    revalidatePath('/publications')
+    revalidatePath('/terminal')
   }
 
   return NextResponse.json({ ok: true })

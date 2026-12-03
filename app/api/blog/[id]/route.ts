@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
-import { pickBlogFields } from '@/lib/validation'
+import { isValidUuid, pickBlogFields, readJsonBody } from '@/lib/validation'
 import { logAudit } from '@/lib/audit'
 import { getClientIp } from '@/lib/rate-limit'
 
@@ -10,7 +10,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   const { user, response } = await requireAdmin()
   if (response) return response
 
-  const body = await req.json()
+  if (!isValidUuid(params.id)) {
+    return NextResponse.json({ error: 'Invalid ID' }, { status: 400 })
+  }
+
+  const body = await readJsonBody(req)
+  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   const payload = pickBlogFields(body)
   if (!payload.title) {
     return NextResponse.json({ error: 'Title is required' }, { status: 400 })
@@ -42,6 +47,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const { user, response } = await requireAdmin()
   if (response) return response
+
+  if (!isValidUuid(params.id)) {
+    return NextResponse.json({ error: 'Invalid ID' }, { status: 400 })
+  }
 
   const { error } = await supabaseAdmin.from('blog_posts').delete().eq('id', params.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

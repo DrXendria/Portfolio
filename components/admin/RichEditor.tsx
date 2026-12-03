@@ -3,7 +3,8 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
 import {
   Bold,
   Code,
@@ -15,8 +16,10 @@ import {
   Link2,
   List,
   ListOrdered,
+  Loader2,
   Quote,
 } from 'lucide-react'
+import { uploadMediaFile } from '@/lib/upload-client'
 
 const tools = [
   {
@@ -82,6 +85,9 @@ export default function RichEditor({
   content: string
   onChange: (c: string) => void
 }) {
+  const [uploadingImg, setUploadingImg] = useState(false)
+  const imgInputRef = useRef<HTMLInputElement>(null)
+
   const editor = useEditor({
     extensions: [StarterKit, Link.configure({ openOnClick: false }), Image],
     content,
@@ -102,10 +108,23 @@ export default function RichEditor({
   }, [content, editor])
 
   const addImage = () => {
-    const url = prompt('Görsel URL (https://...):')
-    if (url && /^https?:\/\//i.test(url.trim()) && editor) {
-      editor.chain().focus().setImage({ src: url.trim() }).run()
+    imgInputRef.current?.click()
+  }
+
+  const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !editor) return
+
+    setUploadingImg(true)
+    try {
+      const url = await uploadMediaFile(file, 'blog')
+      editor.chain().focus().setImage({ src: url }).run()
+      toast.success('Görsel eklendi')
+    } catch (err: any) {
+      toast.error(err?.message || 'Görsel yüklenemedi')
     }
+    setUploadingImg(false)
   }
 
   const addLink = () => {
@@ -137,13 +156,25 @@ export default function RichEditor({
             </button>
           )
         })}
+        <input
+          ref={imgInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleImageFile}
+        />
         <button
           type="button"
-          title="Görsel Ekle"
+          title="Görsel Yükle"
+          disabled={uploadingImg}
           onClick={addImage}
-          className="p-2 rounded text-ink-secondary hover:text-ink hover:bg-elevated transition-colors"
+          className="p-2 rounded text-ink-secondary hover:text-ink hover:bg-elevated transition-colors disabled:opacity-50"
         >
-          <ImageIcon className="w-3.5 h-3.5" />
+          {uploadingImg ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <ImageIcon className="w-3.5 h-3.5" />
+          )}
         </button>
         <button
           type="button"

@@ -122,7 +122,7 @@ export default function BlogPostClient({ post }: Props) {
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <ReadingProgress />
       <Navbar />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <div
           className={`mx-auto px-6 py-14 sm:py-20 ${
             hasToc ? 'max-w-5xl' : 'max-w-3xl'

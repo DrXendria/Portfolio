@@ -18,7 +18,7 @@ export default function ProjectsClient({
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <ProjectsSection projects={projects} enableFilter />
         <GithubSection username={githubUsername} repos={githubRepos} />
       </main>

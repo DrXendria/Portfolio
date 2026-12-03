@@ -24,9 +24,17 @@ const navLinks = {
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { locale, setLocale } = useLocale()
+  const { locale, setLocale, hasPublications } = useLocale()
   const { theme, toggleTheme } = useTheme()
   const pathname = usePathname()
+
+  const links = hasPublications
+    ? [
+        ...navLinks[locale].slice(0, 3),
+        { href: '/publications', label: locale === 'en' ? 'Publications' : 'Yayınlar' },
+        ...navLinks[locale].slice(3),
+      ]
+    : navLinks[locale]
 
   useEffect(() => {
     setMenuOpen(false)
@@ -37,6 +45,12 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 bg-paper/80 backdrop-blur-xl border-b border-rule">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-white focus:text-sm focus:font-medium focus:shadow-lg"
+      >
+        {locale === 'en' ? 'Skip to content' : 'İçeriğe geç'}
+      </a>
       <nav className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <Link
           href="/"
@@ -54,7 +68,7 @@ export default function Navbar() {
 
         {/* Clean nav links with subtle neon active underline */}
         <ul className="hidden md:flex items-center gap-7">
-          {navLinks[locale].map((l) => {
+          {links.map((l) => {
             const active = isActive(l.href)
             return (
               <li key={l.href}>
@@ -127,7 +141,7 @@ export default function Navbar() {
       {menuOpen && (
         <div className="md:hidden border-t border-rule bg-paper/95 backdrop-blur-xl">
           <div className="max-w-5xl mx-auto px-6 py-3 flex flex-col gap-1">
-            {navLinks[locale].map((l) => {
+            {links.map((l) => {
               const active = isActive(l.href)
               return (
                 <Link

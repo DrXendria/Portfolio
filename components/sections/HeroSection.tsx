@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { ArrowRight, Download, Github, Linkedin, Mail, MapPin } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { useLocale } from '@/app/providers'
-import { formatTimezoneLocation } from '@/lib/utils'
+import { formatTimezoneLocation, isOptimizableImageUrl } from '@/lib/utils'
 import type { SiteConfig } from '@/lib/supabase'
 
 type Props = { config: SiteConfig }
@@ -161,12 +162,16 @@ export default function HeroSection({ config }: Props) {
                 className="absolute -inset-2 rounded-[28px] bg-gradient-to-tr from-orange-500/40 via-amber-400/20 to-cyan-400/40 blur-xl opacity-70 dark:opacity-85"
               />
               <div className="relative rounded-2xl p-[1.5px] bg-gradient-to-tr from-orange-500 via-amber-400/60 to-cyan-400">
-                <div className="rounded-[15px] overflow-hidden bg-card aspect-square">
+                <div className="relative rounded-[15px] overflow-hidden bg-card aspect-square">
                   {config.about_image ? (
-                    <img
+                    <Image
                       src={config.about_image}
                       alt={fullName}
-                      className="w-full h-full object-cover object-center"
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 340px, 340px"
+                      unoptimized={!isOptimizableImageUrl(config.about_image)}
+                      className="object-cover object-center"
                     />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center p-10 bg-elevated/60">

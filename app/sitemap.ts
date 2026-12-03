@@ -1,28 +1,28 @@
 import type { MetadataRoute } from 'next'
-import { getAllProjects, getPublishedPosts } from '@/lib/data'
+import { getAllProjects, getPublications, getPublishedPosts } from '@/lib/data'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.vercel.app'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes = [
-    '',
-    '/about',
-    '/projects',
-    '/blog',
-    '/skills',
-    '/resume',
-    '/contact',
-  ].map(
-    (route) => ({
+  const staticPaths = ['', '/about', '/projects', '/blog', '/skills', '/resume', '/contact']
+
+  try {
+    const [projects, posts, publications] = await Promise.all([
+      getAllProjects(),
+      getPublishedPosts(),
+      getPublications(),
+    ])
+
+    if (publications.length > 0) {
+      staticPaths.splice(4, 0, '/publications')
+    }
+
+    const staticRoutes = staticPaths.map((route) => ({
       url: `${siteUrl}${route}`,
       lastModified: new Date(),
       changeFrequency: 'weekly' as const,
       priority: route === '' ? 1 : 0.8,
-    })
-  )
-
-  try {
-    const [projects, posts] = await Promise.all([getAllProjects(), getPublishedPosts()])
+    }))
 
     const projectRoutes = projects.map((p) => ({
       url: `${siteUrl}/projects/${p.slug || p.id}`,
@@ -44,6 +44,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     return [...staticRoutes, ...projectRoutes, ...blogRoutes]
   } catch {
-    return staticRoutes
+    return staticPaths.map((route) => ({
+      url: `${siteUrl}${route}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: route === '' ? 1 : 0.8,
+    }))
   }
 }

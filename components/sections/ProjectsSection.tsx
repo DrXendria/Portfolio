@@ -1,10 +1,12 @@
 'use client'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowUpRight, ExternalLink, Github } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { useLocale } from '@/app/providers'
 import { getTagChipStyle } from '@/lib/neon-palette'
+import { isOptimizableImageUrl } from '@/lib/utils'
 import type { Project } from '@/lib/supabase'
 
 type Props = {
@@ -99,11 +101,13 @@ export default function ProjectsSection({
               <Link href={href} className="block flex-1 focus-visible:outline-none">
                 <div className="aspect-[16/9] relative overflow-hidden border-b border-rule">
                   {p.image_url ? (
-                    <img
+                    <Image
                       src={p.image_url}
                       alt={title}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      unoptimized={!isOptimizableImageUrl(p.image_url)}
+                      className="object-cover group-hover:scale-[1.04] transition-transform duration-500"
                     />
                   ) : (
                     <div

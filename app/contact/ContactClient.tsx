@@ -10,7 +10,7 @@ export default function ContactClient({ config }: { config: SiteConfig }) {
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <ContactSection config={config} />
       </main>
       <Footer name={fullName} />

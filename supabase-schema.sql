@@ -63,6 +63,26 @@ create table if not exists skills (
   level int not null default 80,
   featured boolean default false,
   order_index int default 0,
+  cert_name text default '',
+  cert_score text default '',
+  cert_url text default '',
+  cert_status text default '',
+  timeline_item_id uuid references timeline_items(id) on delete set null,
+  created_at timestamptz default now()
+);
+
+-- Spoken Languages
+create table if not exists languages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  name_en text default '',
+  cefr text not null default 'B2',
+  cert_name text default '',
+  cert_score text default '',
+  cert_url text default '',
+  status text default '',
+  timeline_item_id uuid references timeline_items(id) on delete set null,
+  order_index int default 0,
   created_at timestamptz default now()
 );
 
@@ -111,6 +131,26 @@ create table if not exists audit_logs (
   created_at timestamptz default now()
 );
 
+-- Academic Publications & Papers
+create table if not exists publications (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  title_en text default '',
+  authors text default '',
+  venue text default '',
+  year text default '',
+  status text not null default 'published',
+  abstract text default '',
+  abstract_en text default '',
+  doi text default '',
+  url text default '',
+  pdf_url text default '',
+  tags text[] default '{}',
+  featured boolean default false,
+  order_index int default 0,
+  created_at timestamptz default now()
+);
+
 -- RLS: public read for portfolio data; admin writes go through authenticated API routes
 alter table projects enable row level security;
 alter table blog_posts enable row level security;
@@ -119,6 +159,8 @@ alter table skills enable row level security;
 alter table messages enable row level security;
 alter table site_config enable row level security;
 alter table timeline_items enable row level security;
+alter table languages enable row level security;
+alter table publications enable row level security;
 alter table audit_logs enable row level security;
 
 create policy "Public read projects" on projects for select using (true);
@@ -127,3 +169,14 @@ create policy "Public read skill categories" on skill_categories for select usin
 create policy "Public read skills" on skills for select using (true);
 create policy "Public read config" on site_config for select using (true);
 create policy "Public read timeline" on timeline_items for select using (true);
+create policy "Public read languages" on languages for select using (true);
+create policy "Public read publications" on publications for select using (true);
+
+create table if not exists rate_limits (
+  key text primary key,
+  count int not null default 0,
+  reset_at timestamptz not null
+);
+
+-- Strictly backend/service_role only (no public select/write policy)
+alter table rate_limits enable row level security;

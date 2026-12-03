@@ -1,10 +1,11 @@
 'use client'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { ArrowLeft, ChevronDown, ChevronUp, GripVertical, Plus } from 'lucide-react'
+import { ChevronDown, ChevronUp, GripVertical, Plus } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
+import AdminModal from '@/components/admin/AdminModal'
 import type { TimelineItem, TimelineType } from '@/lib/supabase'
 
 const TYPE_OPTIONS: { value: TimelineType; label: string }[] = [
@@ -38,6 +39,7 @@ export default function AdminTimeline() {
   const [items, setItems] = useState<TimelineItem[]>([])
   const [missingTable, setMissingTable] = useState(false)
   const [editing, setEditing] = useState<Partial<TimelineItem> | null>(null)
+  const [initialSnap, setInitialSnap] = useState('')
   const [loading, setLoading] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
@@ -92,6 +94,11 @@ export default function AdminTimeline() {
     moveByIndex(from, to)
   }
 
+  const startEdit = (item: Partial<TimelineItem>) => {
+    setEditing(item)
+    setInitialSnap(JSON.stringify(item))
+  }
+
   const save = async () => {
     if (!editing?.title?.trim()) {
       toast.error('Başlık zorunlu')
@@ -131,109 +138,6 @@ export default function AdminTimeline() {
     }
   }
 
-  if (editing !== null) {
-    return (
-      <div className="p-6 sm:p-8 max-w-2xl">
-        <button
-          type="button"
-          onClick={() => setEditing(null)}
-          className="inline-flex items-center gap-2 font-mono text-xs text-ink-muted hover:text-accent mb-6"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Geri
-        </button>
-
-        <h1 className="font-display text-3xl font-bold text-ink mb-8">
-          {editing.id ? 'Kaydı Düzenle' : 'Yeni Timeline Kaydı'}
-        </h1>
-
-        <div className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-                Tür
-              </label>
-              <select
-                value={editing.type || 'education'}
-                onChange={(e) =>
-                  setEditing((p) => ({ ...p!, type: e.target.value as TimelineType }))
-                }
-                className="w-full rounded-md bg-card border border-rule-strong text-ink px-3.5 py-2.5 text-sm outline-none focus:border-accent"
-              >
-                {TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Input
-              label="Dönem / Tarih"
-              value={editing.period || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, period: e.target.value }))}
-            />
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Input
-              label="Başlık (TR)"
-              value={editing.title || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, title: e.target.value }))}
-            />
-            <Input
-              label="Başlık (EN)"
-              value={editing.title_en || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, title_en: e.target.value }))}
-            />
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Input
-              label="Kurum / Okul (TR)"
-              value={editing.organization || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, organization: e.target.value }))}
-            />
-            <Input
-              label="Kurum / Okul (EN)"
-              value={editing.organization_en || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, organization_en: e.target.value }))}
-            />
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Textarea
-              label="Açıklama (TR)"
-              value={editing.description || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, description: e.target.value }))}
-              className="min-h-[90px]"
-            />
-            <Textarea
-              label="Açıklama (EN)"
-              value={editing.description_en || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, description_en: e.target.value }))}
-              className="min-h-[90px]"
-            />
-          </div>
-
-          <Input
-            label="Sertifika / Bağlantı URL (Opsiyonel)"
-            value={editing.url || ''}
-            onChange={(e) => setEditing((p) => ({ ...p!, url: e.target.value }))}
-          />
-
-          <div className="flex gap-3 pt-2">
-            <Button onClick={save} disabled={loading}>
-              {loading ? 'Kaydediliyor...' : 'Kaydet'}
-            </Button>
-            <Button variant="ghost" onClick={() => setEditing(null)}>
-              İptal
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="p-6 sm:p-8 max-w-5xl">
       <div className="flex items-center justify-between gap-4 mb-2">
@@ -245,7 +149,7 @@ export default function AdminTimeline() {
             Eğitim, Deneyim & Sertifikalar
           </h1>
         </div>
-        <Button onClick={() => setEditing(empty())} disabled={missingTable}>
+        <Button onClick={() => startEdit(empty())} disabled={missingTable}>
           <Plus className="w-4 h-4" /> Yeni Ekle
         </Button>
       </div>
@@ -341,7 +245,7 @@ export default function AdminTimeline() {
               </div>
 
               <div className="flex gap-2 shrink-0 pl-8 sm:pl-0">
-                <Button size="sm" variant="ghost" onClick={() => setEditing(item)}>
+                <Button size="sm" variant="ghost" onClick={() => startEdit(item)}>
                   Düzenle
                 </Button>
                 <Button size="sm" variant="danger" onClick={() => del(item.id)}>
@@ -357,6 +261,104 @@ export default function AdminTimeline() {
           </p>
         )}
       </div>
+
+      <AdminModal
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        dirty={editing !== null && JSON.stringify(editing) !== initialSnap}
+        title={editing?.id ? 'Kaydı Düzenle' : 'Yeni Timeline Kaydı'}
+        subtitle="Journey"
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
+              İptal
+            </Button>
+            <Button onClick={save} disabled={loading} size="sm">
+              {loading ? 'Kaydediliyor...' : 'Kaydet'}
+            </Button>
+          </>
+        }
+      >
+        {editing && (
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+                  Tür
+                </label>
+                <select
+                  value={editing.type || 'education'}
+                  onChange={(e) =>
+                    setEditing((p) => ({ ...p!, type: e.target.value as TimelineType }))
+                  }
+                  className="w-full rounded-md bg-card border border-rule-strong text-ink px-3.5 py-2.5 text-sm outline-none focus:border-accent"
+                >
+                  {TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Input
+                label="Dönem / Tarih"
+                value={editing.period || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, period: e.target.value }))}
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Input
+                label="Başlık (TR)"
+                value={editing.title || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, title: e.target.value }))}
+              />
+              <Input
+                label="Başlık (EN)"
+                value={editing.title_en || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, title_en: e.target.value }))}
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Input
+                label="Kurum / Okul (TR)"
+                value={editing.organization || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, organization: e.target.value }))}
+              />
+              <Input
+                label="Kurum / Okul (EN)"
+                value={editing.organization_en || ''}
+                onChange={(e) =>
+                  setEditing((p) => ({ ...p!, organization_en: e.target.value }))
+                }
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Textarea
+                label="Açıklama (TR)"
+                value={editing.description || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, description: e.target.value }))}
+                className="min-h-[90px]"
+              />
+              <Textarea
+                label="Açıklama (EN)"
+                value={editing.description_en || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, description_en: e.target.value }))}
+                className="min-h-[90px]"
+              />
+            </div>
+
+            <Input
+              label="Sertifika / Bağlantı URL (Opsiyonel)"
+              value={editing.url || ''}
+              onChange={(e) => setEditing((p) => ({ ...p!, url: e.target.value }))}
+            />
+          </div>
+        )}
+      </AdminModal>
     </div>
   )
 }

@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
 import { validateMessagePayload } from '@/lib/validation'
-import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { checkPersistentRateLimit, getClientIp } from '@/lib/rate-limit'
 import { notifyNewContactMessage } from '@/lib/telegram'
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req.headers)
-  const { allowed, retryAfterSec } = checkRateLimit(`msg:${ip}`, 5, 10 * 60 * 1000)
+  const { allowed, retryAfterSec } = await checkPersistentRateLimit(`msg:${ip}`, 5, 10 * 60 * 1000)
   if (!allowed) {
     return NextResponse.json(
       { error: 'Too many requests. Please try again later.' },

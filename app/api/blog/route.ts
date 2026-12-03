@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth'
-import { pickBlogFields } from '@/lib/validation'
+import { pickBlogFields, readJsonBody } from '@/lib/validation'
 import { logAudit } from '@/lib/audit'
 import { getClientIp } from '@/lib/rate-limit'
 
@@ -34,7 +34,8 @@ export async function POST(req: NextRequest) {
   const { user, response } = await requireAdmin()
   if (response) return response
 
-  const body = await req.json()
+  const body = await readJsonBody(req)
+  if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   const payload = pickBlogFields(body)
   if (!payload.title) {
     return NextResponse.json({ error: 'Title is required' }, { status: 400 })

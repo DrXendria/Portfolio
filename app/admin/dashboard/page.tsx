@@ -21,6 +21,7 @@ const PAGE_LABELS: { path: string; label: string }[] = [
   { path: '/about', label: 'Hakkımda' },
   { path: '/projects', label: 'Projeler' },
   { path: '/blog', label: 'Blog' },
+  { path: '/publications', label: 'Yayınlar' },
   { path: '/skills', label: 'Yetenekler' },
   { path: '/contact', label: 'İletişim' },
   { path: '/terminal', label: 'Terminal' },

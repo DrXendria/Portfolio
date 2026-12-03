@@ -82,3 +82,21 @@ export function formatTimezoneLocation(
   }
   return rawCity
 }
+
+export function isOptimizableImageUrl(src: string | null | undefined): boolean {
+  if (!src) return false
+  const trimmed = src.trim()
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase()
+    return (
+      host.endsWith('.supabase.co') ||
+      host === 'images.unsplash.com' ||
+      host === 'avatars.githubusercontent.com'
+    )
+  } catch {
+    return false
+  }
+}

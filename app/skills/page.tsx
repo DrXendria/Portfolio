@@ -6,10 +6,17 @@ export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Yetenekler',
-  description: 'Kullandığım programlama dilleri, frameworkler ve siber güvenlik araçları.',
+  description: 'Kullandığım programlama dilleri, frameworkler, siber güvenlik araçları ve yabancı diller.',
 }
 
 export default async function SkillsPage() {
-  const { categories, skills } = await getAllSkillsData()
-  return <SkillsClient categories={categories} skills={skills} />
+  const { categories, skills, languages, certificates } = await getAllSkillsData()
+  return (
+    <SkillsClient
+      categories={categories}
+      skills={skills}
+      languages={languages}
+      certificates={certificates}
+    />
+  )
 }

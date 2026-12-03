@@ -8,16 +8,27 @@ export async function GET(req: NextRequest) {
   const { user, response } = await requireAdmin()
   if (response) return response
 
-  const [projects, blogPosts, skillCategories, skills, timeline, siteConfig, messages] =
-    await Promise.all([
-      supabaseAdmin.from('projects').select('*').order('order_index'),
-      supabaseAdmin.from('blog_posts').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('skill_categories').select('*').order('order_index'),
-      supabaseAdmin.from('skills').select('*').order('order_index'),
-      supabaseAdmin.from('timeline_items').select('*').order('order_index'),
-      supabaseAdmin.from('site_config').select('*'),
-      supabaseAdmin.from('messages').select('*').order('created_at', { ascending: false }),
-    ])
+  const [
+    projects,
+    blogPosts,
+    skillCategories,
+    skills,
+    languages,
+    publications,
+    timeline,
+    siteConfig,
+    messages,
+  ] = await Promise.all([
+    supabaseAdmin.from('projects').select('*').order('order_index'),
+    supabaseAdmin.from('blog_posts').select('*').order('created_at', { ascending: false }),
+    supabaseAdmin.from('skill_categories').select('*').order('order_index'),
+    supabaseAdmin.from('skills').select('*').order('order_index'),
+    supabaseAdmin.from('languages').select('*').order('order_index'),
+    supabaseAdmin.from('publications').select('*').order('order_index'),
+    supabaseAdmin.from('timeline_items').select('*').order('order_index'),
+    supabaseAdmin.from('site_config').select('*'),
+    supabaseAdmin.from('messages').select('*').order('created_at', { ascending: false }),
+  ])
 
   await logAudit({
     action: 'backup',
@@ -35,6 +46,8 @@ export async function GET(req: NextRequest) {
       blog_posts: blogPosts.data || [],
       skill_categories: skillCategories.data || [],
       skills: skills.data || [],
+      languages: languages.data || [],
+      publications: publications.data || [],
       timeline_items: timeline.data || [],
       site_config: siteConfig.data || [],
       messages: messages.data || [],

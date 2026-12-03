@@ -8,7 +8,7 @@ type Props = {
 }
 
 export default function Footer({ name }: Props) {
-  const { locale } = useLocale()
+  const { locale, hasPublications } = useLocale()
   const t = (tr: string, en: string) => (locale === 'en' ? en : tr)
 
   return (
@@ -37,6 +37,11 @@ export default function Footer({ name }: Props) {
           <Link href="/blog" className="hover:text-ink transition-colors">
             Blog
           </Link>
+          {hasPublications && (
+            <Link href="/publications" className="hover:text-ink transition-colors">
+              {t('Yayınlar', 'Publications')}
+            </Link>
+          )}
           <Link href="/skills" className="hover:text-ink transition-colors">
             {t('Yetenekler', 'Skills')}
           </Link>

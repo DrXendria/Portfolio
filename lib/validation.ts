@@ -2,6 +2,19 @@ import { slugify } from '@/lib/utils'
 import { sanitizeRichHtml } from '@/lib/sanitize'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const UUID_VALUE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isValidUuid(id: unknown): id is string {
+  return typeof id === 'string' && UUID_VALUE_RE.test(id.trim())
+}
+
+export async function readJsonBody(req: Request): Promise<any | null> {
+  try {
+    return await req.json()
+  } catch {
+    return null
+  }
+}
 
 export function isSafeUrl(url: string | null | undefined): boolean {
   if (!url) return true
@@ -119,9 +132,14 @@ export function pickBlogFields(body: any) {
   return payload
 }
 
+const CERT_STATUSES = new Set(['', 'earned', 'in_progress'])
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function pickSkillFields(body: any) {
   const rawLevel = Number(body?.level)
   const level = Number.isFinite(rawLevel) ? Math.min(100, Math.max(0, Math.trunc(rawLevel))) : 80
+  const rawStatus = typeof body?.cert_status === 'string' ? body.cert_status.trim() : ''
+  const rawTimelineId = typeof body?.timeline_item_id === 'string' ? body.timeline_item_id.trim() : ''
 
   return {
     name: cleanString(body?.name, 120),
@@ -130,6 +148,30 @@ export function pickSkillFields(body: any) {
     level,
     order_index: Number.isFinite(Number(body?.order_index)) ? Math.trunc(Number(body.order_index)) : 0,
     featured: Boolean(body?.featured),
+    cert_name: cleanString(body?.cert_name, 160),
+    cert_score: cleanString(body?.cert_score, 80),
+    cert_url: cleanOptionalUrl(body?.cert_url),
+    cert_status: CERT_STATUSES.has(rawStatus) ? rawStatus : '',
+    timeline_item_id: UUID_RE.test(rawTimelineId) ? rawTimelineId : null,
+  }
+}
+
+export function pickLanguageFields(body: any) {
+  const level = cleanString(body?.cefr, 32) || 'B1'
+  const rawStatus = typeof body?.status === 'string' ? body.status.trim() : ''
+  const rawTimelineId =
+    typeof body?.timeline_item_id === 'string' ? body.timeline_item_id.trim() : ''
+
+  return {
+    name: cleanString(body?.name, 100),
+    name_en: cleanString(body?.name_en, 100),
+    cefr: level,
+    cert_name: cleanString(body?.cert_name, 160),
+    cert_score: cleanString(body?.cert_score, 80),
+    cert_url: cleanOptionalUrl(body?.cert_url),
+    status: CERT_STATUSES.has(rawStatus) ? rawStatus : '',
+    timeline_item_id: UUID_RE.test(rawTimelineId) ? rawTimelineId : null,
+    order_index: Number.isFinite(Number(body?.order_index)) ? Math.trunc(Number(body.order_index)) : 0,
   }
 }
 
@@ -211,6 +253,30 @@ export function pickTimelineFields(body: any) {
     description: cleanString(body?.description, 2000),
     description_en: cleanString(body?.description_en, 2000),
     url: cleanOptionalUrl(body?.url),
+    order_index: Number.isFinite(Number(body?.order_index))
+      ? Math.trunc(Number(body.order_index))
+      : 0,
+  }
+}
+
+const PUBLICATION_STATUSES = new Set(['published', 'accepted', 'preprint', 'under_review'])
+
+export function pickPublicationFields(body: any) {
+  const rawStatus = typeof body?.status === 'string' ? body.status.trim() : 'published'
+  return {
+    title: cleanString(body?.title, 300),
+    title_en: cleanString(body?.title_en, 300),
+    authors: cleanString(body?.authors, 400),
+    venue: cleanString(body?.venue, 200),
+    year: cleanString(body?.year, 20),
+    status: PUBLICATION_STATUSES.has(rawStatus) ? rawStatus : 'published',
+    abstract: cleanString(body?.abstract, 4000),
+    abstract_en: cleanString(body?.abstract_en, 4000),
+    doi: cleanString(body?.doi, 160),
+    url: cleanOptionalUrl(body?.url),
+    pdf_url: cleanOptionalUrl(body?.pdf_url),
+    tags: cleanStringArray(body?.tags, 15),
+    featured: Boolean(body?.featured),
     order_index: Number.isFinite(Number(body?.order_index))
       ? Math.trunc(Number(body.order_index))
       : 0,

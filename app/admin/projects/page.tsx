@@ -1,10 +1,11 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import toast from 'react-hot-toast'
-import { ArrowLeft, ChevronDown, ChevronUp, GripVertical, Plus, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, GripVertical, Plus, Upload, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
+import AdminModal from '@/components/admin/AdminModal'
 import { slugify } from '@/lib/utils'
 import { uploadMediaFile } from '@/lib/upload-client'
 import type { Project } from '@/lib/supabase'
@@ -36,6 +37,7 @@ function reorderList<T>(list: T[], from: number, to: number): T[] {
 export default function AdminProjects() {
   const [projects, setProjects] = useState<Project[]>([])
   const [editing, setEditing] = useState<Partial<Project> | null>(null)
+  const [initialSnap, setInitialSnap] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -99,6 +101,7 @@ export default function AdminProjects() {
 
   const startEdit = (project: Partial<Project>, isExisting: boolean) => {
     setEditing(project)
+    setInitialSnap(JSON.stringify(project))
     setTechInput((project.tech_stack || []).join(', '))
     setSlugTouched(isExisting)
   }
@@ -171,242 +174,6 @@ export default function AdminProjects() {
     } else {
       toast.error('Silinemedi')
     }
-  }
-
-  if (editing !== null) {
-    return (
-      <div className="p-6 sm:p-8 max-w-2xl">
-        <button
-          type="button"
-          onClick={() => setEditing(null)}
-          className="inline-flex items-center gap-2 font-mono text-xs text-ink-muted hover:text-accent mb-6"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Geri
-        </button>
-
-        <h1 className="font-display text-3xl font-bold text-ink mb-8">
-          {editing.id ? 'Projeyi Düzenle' : 'Yeni Proje'}
-        </h1>
-
-        <div className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Input
-              label="Başlık (TR)"
-              value={editing.title || ''}
-              onChange={(e) => {
-                const title = e.target.value
-                setEditing((p) => ({
-                  ...p!,
-                  title,
-                  slug: !slugTouched ? slugify(title) : p?.slug || '',
-                }))
-              }}
-            />
-            <Input
-              label="Başlık (EN)"
-              value={editing.title_en || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, title_en: e.target.value }))}
-            />
-          </div>
-
-          <Input
-            label="Slug (URL)"
-            value={editing.slug || ''}
-            onChange={(e) => {
-              setSlugTouched(true)
-              setEditing((p) => ({ ...p!, slug: e.target.value }))
-            }}
-          />
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Textarea
-              label="Kısa Açıklama (TR)"
-              value={editing.description || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, description: e.target.value }))}
-              className="min-h-[84px]"
-            />
-            <Textarea
-              label="Kısa Açıklama (EN)"
-              value={editing.description_en || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, description_en: e.target.value }))}
-              className="min-h-[84px]"
-            />
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Textarea
-              label="Uzun Açıklama (TR)"
-              value={editing.long_description || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, long_description: e.target.value }))}
-            />
-            <Textarea
-              label="Uzun Açıklama (EN)"
-              value={editing.long_description_en || ''}
-              onChange={(e) =>
-                setEditing((p) => ({ ...p!, long_description_en: e.target.value }))
-              }
-            />
-          </div>
-
-          <Input
-            label="Teknolojiler (virgülle ayır)"
-            placeholder="Next.js, TypeScript, Supabase"
-            value={techInput}
-            onChange={(e) => {
-              setTechInput(e.target.value)
-              setEditing((p) => ({
-                ...p!,
-                tech_stack: e.target.value
-                  .split(',')
-                  .map((t) => t.trim())
-                  .filter(Boolean),
-              }))
-            }}
-          />
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Input
-              label="Canlı URL"
-              placeholder="https://..."
-              value={editing.live_url || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, live_url: e.target.value }))}
-            />
-            <Input
-              label="GitHub URL"
-              placeholder="https://github.com/..."
-              value={editing.github_url || ''}
-              onChange={(e) => setEditing((p) => ({ ...p!, github_url: e.target.value }))}
-            />
-          </div>
-
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
-              Proje Görseli
-            </p>
-            {editing.image_url && (
-              <div className="relative w-full h-44 mb-3 rounded-lg border border-rule overflow-hidden">
-                <img
-                  src={editing.image_url}
-                  alt="preview"
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setEditing((p) => ({ ...p!, image_url: '' }))}
-                  className="absolute top-2 right-2 inline-flex items-center gap-1 rounded bg-black/75 px-2.5 py-1 text-xs text-white hover:bg-red-700"
-                >
-                  <X className="w-3.5 h-3.5" /> Kaldır
-                </button>
-              </div>
-            )}
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) uploadImage(f)
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={uploading}
-              className="w-full rounded-md border border-dashed border-rule-strong hover:border-accent py-4 font-mono text-xs text-ink-secondary hover:text-accent transition-colors flex items-center justify-center gap-2"
-            >
-              <Upload className="w-4 h-4" />
-              {uploading ? 'Yükleniyor...' : 'Kapak Görseli Seç'}
-            </button>
-          </div>
-
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
-              Ekran Görüntüleri / Galeri (Çoklu Seçim)
-            </p>
-            {(editing.gallery || []).length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
-                {(editing.gallery || []).map((url, idx) => (
-                  <div
-                    key={`${url}-${idx}`}
-                    className="relative aspect-[16/10] rounded-lg border border-rule overflow-hidden"
-                  >
-                    <img src={url} alt={`gallery-${idx}`} className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditing((p) => ({
-                          ...p!,
-                          gallery: (p?.gallery || []).filter((_, i) => i !== idx),
-                        }))
-                      }
-                      className="absolute top-1.5 right-1.5 rounded bg-black/75 p-1 text-white hover:bg-red-700"
-                      aria-label="Görseli kaldır"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <input
-              ref={galleryRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  uploadGalleryImages(e.target.files)
-                  e.target.value = ''
-                }
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => galleryRef.current?.click()}
-              disabled={uploading}
-              className="w-full rounded-md border border-dashed border-rule-strong hover:border-cyan-500/60 py-3 font-mono text-xs text-ink-secondary hover:text-cyan-500 transition-colors flex items-center justify-center gap-2"
-            >
-              <Upload className="w-4 h-4" />
-              {uploading ? 'Yükleniyor...' : '+ Galeriye Görsel Ekle'}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-6">
-            <div className="w-28">
-              <Input
-                label="Sıra"
-                type="number"
-                value={editing.order_index ?? 0}
-                onChange={(e) =>
-                  setEditing((p) => ({ ...p!, order_index: Number(e.target.value) }))
-                }
-              />
-            </div>
-            <label className="flex items-center gap-2.5 text-sm text-ink-secondary cursor-pointer pb-2.5">
-              <input
-                type="checkbox"
-                checked={editing.featured || false}
-                onChange={(e) => setEditing((p) => ({ ...p!, featured: e.target.checked }))}
-                className="w-4 h-4"
-              />
-              Öne Çıkar (Ana sayfada göster)
-            </label>
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            <Button onClick={save} disabled={loading || uploading}>
-              {loading ? 'Kaydediliyor...' : 'Kaydet'}
-            </Button>
-            <Button variant="ghost" onClick={() => setEditing(null)}>
-              İptal
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -538,6 +305,234 @@ export default function AdminProjects() {
           </p>
         )}
       </div>
+
+      <AdminModal
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        dirty={editing !== null && JSON.stringify(editing) !== initialSnap}
+        title={editing?.id ? 'Projeyi Düzenle' : 'Yeni Proje'}
+        subtitle="Selected Work"
+        size="xl"
+        footer={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
+              İptal
+            </Button>
+            <Button onClick={save} disabled={loading || uploading} size="sm">
+              {loading ? 'Kaydediliyor...' : 'Kaydet'}
+            </Button>
+          </>
+        }
+      >
+        {editing && (
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Input
+                label="Başlık (TR)"
+                value={editing.title || ''}
+                onChange={(e) => {
+                  const title = e.target.value
+                  setEditing((p) => ({
+                    ...p!,
+                    title,
+                    slug: !slugTouched ? slugify(title) : p?.slug || '',
+                  }))
+                }}
+              />
+              <Input
+                label="Başlık (EN)"
+                value={editing.title_en || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, title_en: e.target.value }))}
+              />
+            </div>
+
+            <Input
+              label="Slug (URL)"
+              value={editing.slug || ''}
+              onChange={(e) => {
+                setSlugTouched(true)
+                setEditing((p) => ({ ...p!, slug: e.target.value }))
+              }}
+            />
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Textarea
+                label="Kısa Açıklama (TR)"
+                value={editing.description || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, description: e.target.value }))}
+                className="min-h-[84px]"
+              />
+              <Textarea
+                label="Kısa Açıklama (EN)"
+                value={editing.description_en || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, description_en: e.target.value }))}
+                className="min-h-[84px]"
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Textarea
+                label="Uzun Açıklama (TR)"
+                value={editing.long_description || ''}
+                onChange={(e) =>
+                  setEditing((p) => ({ ...p!, long_description: e.target.value }))
+                }
+              />
+              <Textarea
+                label="Uzun Açıklama (EN)"
+                value={editing.long_description_en || ''}
+                onChange={(e) =>
+                  setEditing((p) => ({ ...p!, long_description_en: e.target.value }))
+                }
+              />
+            </div>
+
+            <Input
+              label="Teknolojiler (virgülle ayır)"
+              value={techInput}
+              onChange={(e) => {
+                setTechInput(e.target.value)
+                setEditing((p) => ({
+                  ...p!,
+                  tech_stack: e.target.value
+                    .split(',')
+                    .map((t) => t.trim())
+                    .filter(Boolean),
+                }))
+              }}
+            />
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Input
+                label="Canlı URL"
+                value={editing.live_url || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, live_url: e.target.value }))}
+              />
+              <Input
+                label="GitHub URL"
+                value={editing.github_url || ''}
+                onChange={(e) => setEditing((p) => ({ ...p!, github_url: e.target.value }))}
+              />
+            </div>
+
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
+                Proje Görseli
+              </p>
+              {editing.image_url && (
+                <div className="relative w-full h-44 mb-3 rounded-lg border border-rule overflow-hidden">
+                  <img
+                    src={editing.image_url}
+                    alt="preview"
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setEditing((p) => ({ ...p!, image_url: '' }))}
+                    className="absolute top-2 right-2 inline-flex items-center gap-1 rounded bg-black/75 px-2.5 py-1 text-xs text-white hover:bg-red-700"
+                  >
+                    <X className="w-3.5 h-3.5" /> Kaldır
+                  </button>
+                </div>
+              )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) uploadImage(f)
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading}
+                className="w-full rounded-md border border-dashed border-rule-strong hover:border-accent py-4 font-mono text-xs text-ink-secondary hover:text-accent transition-colors flex items-center justify-center gap-2"
+              >
+                <Upload className="w-4 h-4" />
+                {uploading ? 'Yükleniyor...' : 'Kapak Görseli Seç'}
+              </button>
+            </div>
+
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted mb-2">
+                Ekran Görüntüleri / Galeri (Çoklu Seçim)
+              </p>
+              {(editing.gallery || []).length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
+                  {(editing.gallery || []).map((url, idx) => (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="relative aspect-[16/10] rounded-lg border border-rule overflow-hidden"
+                    >
+                      <img src={url} alt={`gallery-${idx}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditing((p) => ({
+                            ...p!,
+                            gallery: (p?.gallery || []).filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="absolute top-1.5 right-1.5 rounded bg-black/75 p-1 text-white hover:bg-red-700"
+                        aria-label="Görseli kaldır"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <input
+                ref={galleryRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files.length > 0) {
+                    uploadGalleryImages(e.target.files)
+                    e.target.value = ''
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => galleryRef.current?.click()}
+                disabled={uploading}
+                className="w-full rounded-md border border-dashed border-rule-strong hover:border-cyan-500/60 py-3 font-mono text-xs text-ink-secondary hover:text-cyan-500 transition-colors flex items-center justify-center gap-2"
+              >
+                <Upload className="w-4 h-4" />
+                {uploading ? 'Yükleniyor...' : '+ Galeriye Görsel Ekle'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-6">
+              <div className="w-28">
+                <Input
+                  label="Sıra"
+                  type="number"
+                  value={editing.order_index ?? 0}
+                  onChange={(e) =>
+                    setEditing((p) => ({ ...p!, order_index: Number(e.target.value) }))
+                  }
+                />
+              </div>
+              <label className="flex items-center gap-2.5 text-sm text-ink-secondary cursor-pointer pb-2.5">
+                <input
+                  type="checkbox"
+                  checked={editing.featured || false}
+                  onChange={(e) => setEditing((p) => ({ ...p!, featured: e.target.checked }))}
+                  className="w-4 h-4"
+                />
+                Öne Çıkar (Ana sayfada göster)
+              </label>
+            </div>
+          </div>
+        )}
+      </AdminModal>
     </div>
   )
 }

@@ -1,9 +1,10 @@
 'use client'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowUpRight, Calendar, Clock, Search } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
-import { estimateReadingTime, formatDate } from '@/lib/utils'
+import { estimateReadingTime, formatDate, isOptimizableImageUrl } from '@/lib/utils'
 import { getTagChipStyle } from '@/lib/neon-palette'
 import { useLocale } from '@/app/providers'
 import type { BlogPost } from '@/lib/supabase'
@@ -115,12 +116,14 @@ export default function BlogSection({
                 className="group card-elevated card-neon-cyan rounded-2xl overflow-hidden flex flex-col hover:-translate-y-1"
               >
                 {p.cover_image ? (
-                  <div className="aspect-[16/9] overflow-hidden border-b border-rule">
-                    <img
+                  <div className="aspect-[16/9] relative overflow-hidden border-b border-rule">
+                    <Image
                       src={p.cover_image}
                       alt={title}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      unoptimized={!isOptimizableImageUrl(p.cover_image)}
+                      className="object-cover group-hover:scale-[1.04] transition-transform duration-500"
                     />
                   </div>
                 ) : (

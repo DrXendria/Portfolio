@@ -10,6 +10,7 @@ const ALLOWED_PAGES = new Set([
   '/about',
   '/projects',
   '/blog',
+  '/publications',
   '/skills',
   '/contact',
   '/terminal',
