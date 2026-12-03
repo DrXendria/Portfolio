@@ -134,14 +134,16 @@ export default function Dashboard() {
     { label: 'Yazılar', value: stats.posts, href: '/admin/blog', icon: PenSquare, highlight: false },
     { label: 'Toplam Mesaj', value: stats.messages, href: '/admin/messages', icon: Mail, highlight: false },
     { label: 'Okunmamış', value: stats.unread, href: '/admin/messages', icon: MailWarning, highlight: stats.unread > 0 },
-    { label: 'Görüntülenme', value: stats.views, href: '/admin/blog', icon: Eye, highlight: stats.views > 0 },
+    { label: 'Görüntülenme', value: stats.views, href: '#page-views', icon: Eye, highlight: stats.views > 0 },
   ]
 
   const quickLinks = [
     { href: '/admin/projects', label: 'Yeni Proje Ekle / Sırala' },
     { href: '/admin/blog', label: 'Yeni Blog Yazısı Yaz' },
-    { href: '/admin/skills', label: 'Yetenek & Kategori Düzenle' },
-    { href: '/admin/settings', label: 'Site Ayarları, Konum & PGP' },
+    { href: '/admin/skills', label: 'Yetenekler & Diller' },
+    { href: '/admin/timeline', label: 'Eğitim, Deneyim & Sertifikalar' },
+    { href: '/admin/publications', label: 'Yayınlar (Publications)' },
+    { href: '/admin/settings', label: 'Site Ayarları, Konum & 2FA' },
     { href: '/admin/cv', label: 'CV Dosyasını Güncelle' },
   ]
 
@@ -233,7 +235,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="mt-6 grid md:grid-cols-2 gap-6">
+      <div id="page-views" className="mt-6 grid md:grid-cols-2 gap-6 scroll-mt-20">
         <div className="rounded-xl border border-rule bg-card p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="font-display text-lg font-bold text-ink">Sayfa Görüntülenmeleri</h2>

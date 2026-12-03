@@ -102,28 +102,29 @@ function getAllTimezones(): { value: string; label: string }[] {
 }
 
 const fields = [
-  { key: 'hero_name', label: 'Ad', placeholder: 'Emir' },
-  { key: 'hero_surname', label: 'Soyad', placeholder: 'Cica' },
-  { key: 'hero_title', label: 'Ünvan (TR)', placeholder: 'Siber Güvenlik & Web Geliştirici' },
-  { key: 'hero_title_en', label: 'Ünvan (EN)', placeholder: 'Cybersecurity & Web Developer' },
-  { key: 'hero_desc', label: 'Kısa Tanıtım (TR)', placeholder: 'Güvenli ve ölçeklenebilir...' },
-  { key: 'hero_desc_en', label: 'Kısa Tanıtım (EN)', placeholder: 'Building secure and scalable...' },
-  { key: 'about_text', label: 'Hakkımda Metni (TR)', placeholder: 'Ben...', textarea: true },
-  { key: 'about_text_en', label: 'Hakkımda Metni (EN)', placeholder: 'I am...', textarea: true },
-  { key: 'stat_projects', label: 'Proje İstatistiği', placeholder: '12+' },
-  { key: 'stat_years', label: 'Deneyim Yılı', placeholder: '1' },
-  { key: 'stat_clients', label: 'İş Birliği / Müşteri (boş/0 ise gizlenir)', placeholder: '' },
-  { key: 'contact_desc', label: 'İletişim Açıklaması (TR)', placeholder: 'Yeni bir proje...', textarea: true },
-  { key: 'contact_desc_en', label: 'İletişim Açıklaması (EN)', placeholder: 'Planning a project...', textarea: true },
-  { key: 'contact_email', label: 'E-posta', placeholder: 'mail@example.com' },
-  { key: 'contact_linkedin', label: 'LinkedIn URL', placeholder: 'https://linkedin.com/in/...' },
-  { key: 'contact_github', label: 'GitHub URL', placeholder: 'https://github.com/...' },
-  { key: 'pgp_fingerprint', label: 'PGP Fingerprint (Opsiyonel)', placeholder: 'XXXX XXXX XXXX XXXX ...' },
-  { key: 'pgp_key_url', label: 'PGP Public Key URL (Opsiyonel — security.txt içinde de görünür)', placeholder: 'https://keys.openpgp.org/...' },
+  { key: 'hero_name', label: 'Ad' },
+  { key: 'hero_surname', label: 'Soyad' },
+  { key: 'hero_title', label: 'Ünvan (TR)' },
+  { key: 'hero_title_en', label: 'Ünvan (EN)' },
+  { key: 'hero_desc', label: 'Kısa Tanıtım (TR)' },
+  { key: 'hero_desc_en', label: 'Kısa Tanıtım (EN)' },
+  { key: 'about_text', label: 'Hakkımda Metni (TR)', textarea: true },
+  { key: 'about_text_en', label: 'Hakkımda Metni (EN)', textarea: true },
+  { key: 'stat_projects', label: 'Proje İstatistiği' },
+  { key: 'stat_years', label: 'Deneyim Yılı' },
+  { key: 'stat_clients', label: 'İş Birliği / Müşteri (boş/0 ise gizlenir)' },
+  { key: 'contact_desc', label: 'İletişim Açıklaması (TR)', textarea: true },
+  { key: 'contact_desc_en', label: 'İletişim Açıklaması (EN)', textarea: true },
+  { key: 'contact_email', label: 'E-posta' },
+  { key: 'contact_linkedin', label: 'LinkedIn URL' },
+  { key: 'contact_github', label: 'GitHub URL' },
+  { key: 'pgp_fingerprint', label: 'PGP Fingerprint (Opsiyonel)' },
+  { key: 'pgp_key_url', label: 'PGP Public Key URL (Opsiyonel)' },
 ]
 
 export default function AdminSettings() {
   const [config, setConfig] = useState<Record<string, string>>({})
+  const [initialSnap, setInitialSnap] = useState('')
   const [tzQuery, setTzQuery] = useState('')
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -192,10 +193,24 @@ export default function AdminSettings() {
       .then((r) => (r.ok ? r.json() : []))
       .then((data: any[]) => {
         if (!Array.isArray(data)) return
-        setConfig(Object.fromEntries(data.map((d) => [d.key, d.value])))
+        const loaded = Object.fromEntries(data.map((d) => [d.key, d.value]))
+        setConfig(loaded)
+        setInitialSnap(JSON.stringify(loaded))
       })
     loadMfaStatus()
   }, [])
+
+  const isDirty = initialSnap !== '' && JSON.stringify(config) !== initialSnap
+
+  useEffect(() => {
+    if (!isDirty) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty])
 
   const startMfaSetup = async () => {
     setMfaBusy(true)
@@ -289,8 +304,10 @@ export default function AdminSettings() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
-    if (res.ok) toast.success('Ayarlar kaydedildi')
-    else toast.error('Hata oluştu')
+    if (res.ok) {
+      toast.success('Ayarlar kaydedildi')
+      setInitialSnap(JSON.stringify(config))
+    } else toast.error('Hata oluştu')
     setLoading(false)
   }
 
@@ -432,7 +449,6 @@ export default function AdminSettings() {
             <Textarea
               key={f.key}
               label={f.label}
-              placeholder={f.placeholder}
               value={config[f.key] || ''}
               onChange={(e) => setConfig((c) => ({ ...c, [f.key]: e.target.value }))}
             />
@@ -440,17 +456,22 @@ export default function AdminSettings() {
             <Input
               key={f.key}
               label={f.label}
-              placeholder={f.placeholder}
               value={config[f.key] || ''}
               onChange={(e) => setConfig((c) => ({ ...c, [f.key]: e.target.value }))}
             />
           )
         )}
 
-        <div className="pt-2">
+        <div className="pt-2 flex flex-wrap items-center gap-3">
           <Button onClick={save} disabled={loading || uploading}>
             {loading ? 'Kaydediliyor...' : 'Kaydet'}
           </Button>
+          {isDirty && (
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-amber-600 dark:text-amber-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              Kaydedilmemiş değişiklikler var
+            </span>
+          )}
         </div>
       </div>
 

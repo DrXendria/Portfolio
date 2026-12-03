@@ -1,11 +1,12 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Calendar, Clock, List } from 'lucide-react'
+import Image from 'next/image'
+import { ArrowLeft, ArrowUpRight, Calendar, Clock, List } from 'lucide-react'
 import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
 import ReadingProgress from '@/components/ui/ReadingProgress'
-import { estimateReadingTime, formatDate, slugify } from '@/lib/utils'
+import { estimateReadingTime, formatDate, isOptimizableImageUrl, slugify } from '@/lib/utils'
 import { highlightCodeToHtml } from '@/lib/syntax-highlight'
 import { getTagChipStyle } from '@/lib/neon-palette'
 import { useLocale } from '@/app/providers'
@@ -13,9 +14,9 @@ import type { BlogPost } from '@/lib/supabase'
 
 type TocItem = { id: string; text: string; level: number }
 
-type Props = { post: BlogPost }
+type Props = { post: BlogPost; relatedPosts?: BlogPost[] }
 
-export default function BlogPostClient({ post }: Props) {
+export default function BlogPostClient({ post, relatedPosts = [] }: Props) {
   const { locale } = useLocale()
   const contentRef = useRef<HTMLDivElement>(null)
   const [toc, setToc] = useState<TocItem[]>([])
@@ -199,11 +200,15 @@ export default function BlogPostClient({ post }: Props) {
               )}
 
               {post.cover_image && (
-                <div className="my-8 rounded-2xl overflow-hidden border border-rule shadow-md bg-card">
-                  <img
+                <div className="my-8 relative aspect-[16/9] rounded-2xl overflow-hidden border border-rule shadow-md bg-card">
+                  <Image
                     src={post.cover_image}
                     alt={title}
-                    className="w-full h-auto max-h-[440px] object-cover"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 768px"
+                    unoptimized={!isOptimizableImageUrl(post.cover_image)}
+                    className="object-cover"
                   />
                 </div>
               )}
@@ -246,6 +251,64 @@ export default function BlogPostClient({ post }: Props) {
               </aside>
             )}
           </div>
+
+          {relatedPosts.length > 0 && (
+            <section className="mt-16 pt-12 border-t border-rule">
+              <div className="flex items-center justify-between gap-4 mb-6">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
+                  {t('Diğer Yazılar', 'More Articles')}
+                </h2>
+                <Link
+                  href="/blog"
+                  className="text-xs font-mono text-accent hover:underline"
+                >
+                  {t('Tümünü gör →', 'View all →')}
+                </Link>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {relatedPosts.map((rel) => {
+                  const relTitle = locale === 'en' ? rel.title_en || rel.title : rel.title
+                  const relContent = locale === 'en' ? rel.content_en || rel.content : rel.content
+                  const relMins = estimateReadingTime(relContent)
+                  return (
+                    <Link
+                      key={rel.id}
+                      href={`/blog/${rel.slug}`}
+                      className="group card-elevated card-neon-cyan rounded-2xl p-5 flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all"
+                    >
+                      <div>
+                        <div className="flex items-center gap-3 text-[11px] font-mono text-ink-muted mb-2.5">
+                          {rel.published_at && (
+                            <span>{formatDate(rel.published_at, locale)}</span>
+                          )}
+                          <span>· {relMins} {t('dk', 'min')}</span>
+                        </div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-display text-base font-bold text-ink group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors leading-snug line-clamp-2">
+                            {relTitle}
+                          </h3>
+                          <ArrowUpRight className="w-4 h-4 text-ink-muted group-hover:text-cyan-500 shrink-0 mt-0.5" />
+                        </div>
+                      </div>
+                      {rel.tags && rel.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {rel.tags.slice(0, 3).map((tag, idx) => (
+                            <span
+                              key={tag}
+                              style={getTagChipStyle(idx)}
+                              className="tag-chip font-mono text-[10px] px-2 py-0.5 rounded border"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </Link>
+                  )
+                })}
+              </div>
+            </section>
+          )}
         </div>
       </main>
       <Footer />

@@ -4,7 +4,8 @@ import './globals.css'
 import { Toaster } from 'react-hot-toast'
 import { LocaleProvider } from './providers'
 import PageViewTracker from '@/components/ui/PageViewTracker'
-import { hasAnyPublications } from '@/lib/data'
+import { hasAnyPublications, getSiteConfig } from '@/lib/data'
+import { stripHtml } from '@/lib/sanitize'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
@@ -28,38 +29,55 @@ const jetbrainsMono = JetBrains_Mono({
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emircica.vercel.app'
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: 'Emir Cica — Cybersecurity & Web Developer',
-    template: '%s · Emir Cica',
-  },
-  description:
-    'Emir Cica — Cybersecurity Enthusiast & Full-Stack Web Developer building secure, fast, and modern web applications.',
-  keywords: ['Emir Cica', 'cybersecurity', 'web developer', 'full stack', 'portfolio', 'Next.js'],
-  openGraph: {
-    type: 'website',
-    locale: 'tr_TR',
-    alternateLocale: 'en_US',
-    siteName: 'Emir Cica',
-    title: 'Emir Cica — Cybersecurity & Web Developer',
-    description:
-      'Cybersecurity Enthusiast & Full-Stack Web Developer building secure, fast, and modern web applications.',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Emir Cica — Cybersecurity & Web Developer',
-    description:
-      'Cybersecurity Enthusiast & Full-Stack Web Developer building secure, fast, and modern web applications.',
-  },
-  icons: {
-    icon: [{ url: '/icon.png', sizes: '48x48' }],
-  },
-  alternates: {
-    types: {
-      'application/rss+xml': `${siteUrl}/rss.xml`,
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getSiteConfig().catch(() => ({} as Record<string, string>))
+  const fullName = `${config.hero_name || 'Emir'} ${config.hero_surname || 'Cica'}`.trim()
+  const role =
+    config.hero_title_en ||
+    config.hero_title ||
+    'Cybersecurity Researcher & Back-End Developer'
+  const titleDefault = `${fullName} — ${role}`
+  const description =
+    stripHtml(config.hero_desc_en || config.hero_desc) ||
+    'Cybersecurity Researcher & Back-End Developer building resilient, secure systems.'
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: titleDefault,
+      template: `%s · ${fullName}`,
     },
-  },
+    description,
+    keywords: [
+      fullName,
+      'cybersecurity',
+      'security researcher',
+      'back-end developer',
+      'portfolio',
+      'Next.js',
+    ],
+    openGraph: {
+      type: 'website',
+      locale: 'tr_TR',
+      alternateLocale: 'en_US',
+      siteName: fullName,
+      title: titleDefault,
+      description,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: titleDefault,
+      description,
+    },
+    icons: {
+      icon: [{ url: '/icon.png', sizes: '192x192', type: 'image/png' }],
+    },
+    alternates: {
+      types: {
+        'application/rss+xml': `${siteUrl}/rss.xml`,
+      },
+    },
+  }
 }
 
 const themeInitScript = `
