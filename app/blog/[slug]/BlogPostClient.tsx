@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowUpRight, Calendar, Clock, List } from 'lucide-react'
 import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
 import ReadingProgress from '@/components/ui/ReadingProgress'
+import ShareButtons from '@/components/ui/ShareButtons'
 import { estimateReadingTime, formatDate, isOptimizableImageUrl, slugify } from '@/lib/utils'
 import { highlightCodeToHtml } from '@/lib/syntax-highlight'
 import { getTagChipStyle } from '@/lib/neon-palette'
@@ -218,6 +219,10 @@ export default function BlogPostClient({ post, relatedPosts = [] }: Props) {
                 className="prose-content mt-8"
                 dangerouslySetInnerHTML={{ __html: content }}
               />
+
+              <div className="mt-10 pt-6 border-t border-rule">
+                <ShareButtons title={title} path={`/blog/${post.slug}`} />
+              </div>
             </article>
 
             {/* Desktop sticky TOC */}

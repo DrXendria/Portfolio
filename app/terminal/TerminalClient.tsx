@@ -939,11 +939,11 @@ export default function TerminalClient({
   }
 
   const toneClass = (tone?: string) => {
-    if (tone === 'accent') return 'text-orange-400'
-    if (tone === 'cyan') return 'text-cyan-400'
-    if (tone === 'error') return 'text-rose-400'
-    if (tone === 'muted') return 'text-zinc-500'
-    return 'text-zinc-200'
+    if (tone === 'accent') return 'text-orange-600 dark:text-orange-400'
+    if (tone === 'cyan') return 'text-cyan-700 dark:text-cyan-400'
+    if (tone === 'error') return 'text-rose-600 dark:text-rose-400'
+    if (tone === 'muted') return 'text-slate-500 dark:text-zinc-500'
+    return 'text-slate-800 dark:text-zinc-200'
   }
 
   return (
@@ -952,16 +952,16 @@ export default function TerminalClient({
       <main id="main-content" className="flex-1 max-w-4xl w-full mx-auto px-6 py-12 sm:py-16">
         <div
           onClick={() => inputRef.current?.focus()}
-          className="rounded-2xl border border-rule-strong bg-[#0c0e16] text-zinc-200 shadow-2xl overflow-hidden cursor-text"
+          className="rounded-2xl border border-rule-strong bg-card dark:bg-[#0c0e16] text-slate-800 dark:text-zinc-200 shadow-xl dark:shadow-2xl overflow-hidden cursor-text transition-colors"
         >
           {/* Window header */}
-          <div className="px-4 py-3 border-b border-white/10 bg-white/[0.03] flex items-center justify-between">
+          <div className="px-4 py-3 border-b border-rule dark:border-white/10 bg-elevated/70 dark:bg-white/[0.03] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-rose-500/80" />
               <span className="w-3 h-3 rounded-full bg-amber-400/80" />
               <span className="w-3 h-3 rounded-full bg-emerald-400/80" />
             </div>
-            <span className="font-mono text-xs text-zinc-400">
+            <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
               emir@portfolio: {cwd} ({locale.toUpperCase()})
             </span>
             <button
@@ -970,7 +970,7 @@ export default function TerminalClient({
                 e.stopPropagation()
                 setLocale(locale === 'tr' ? 'en' : 'tr')
               }}
-              className="font-mono text-[11px] px-2 py-0.5 rounded bg-white/[0.06] hover:bg-orange-500/20 text-zinc-300 hover:text-orange-300 border border-white/10 transition-colors"
+              className="font-mono text-[11px] px-2 py-0.5 rounded bg-card dark:bg-white/[0.06] hover:bg-orange-500/12 dark:hover:bg-orange-500/20 text-slate-700 dark:text-zinc-300 hover:text-orange-600 dark:hover:text-orange-300 border border-rule dark:border-white/10 transition-colors"
               title={t("İngilizce'ye geç", 'Switch to Turkish')}
             >
               {locale === 'tr' ? 'EN' : 'TR'}
@@ -982,12 +982,12 @@ export default function TerminalClient({
             {entries.map((entry) => (
               <div key={entry.id} className="space-y-1.5">
                 {entry.command && (
-                  <p className="text-zinc-400">
-                    <span className="text-orange-400">emir@cica</span>
-                    <span className="text-zinc-500">:</span>
-                    <span className="text-cyan-400">{entry.cwd || '~'}</span>
-                    <span className="text-zinc-500">$</span>{' '}
-                    <span className="text-zinc-100">{entry.command}</span>
+                  <p className="text-slate-500 dark:text-zinc-400">
+                    <span className="text-orange-600 dark:text-orange-400">emir@cica</span>
+                    <span className="text-slate-400 dark:text-zinc-500">:</span>
+                    <span className="text-cyan-700 dark:text-cyan-400">{entry.cwd || '~'}</span>
+                    <span className="text-slate-400 dark:text-zinc-500">$</span>{' '}
+                    <span className="text-slate-900 dark:text-zinc-100">{entry.command}</span>
                   </p>
                 )}
                 {entry.lines.map((line, i) =>
@@ -1021,10 +1021,10 @@ export default function TerminalClient({
             {/* Prompt */}
             <form onSubmit={onSubmit} className="flex items-center gap-2 pt-1">
               <span className="shrink-0">
-                <span className="text-orange-400">emir@cica</span>
-                <span className="text-zinc-500">:</span>
-                <span className="text-cyan-400">{cwd}</span>
-                <span className="text-zinc-500">$</span>
+                <span className="text-orange-600 dark:text-orange-400">emir@cica</span>
+                <span className="text-slate-400 dark:text-zinc-500">:</span>
+                <span className="text-cyan-700 dark:text-cyan-400">{cwd}</span>
+                <span className="text-slate-400 dark:text-zinc-500">$</span>
               </span>
               <input
                 ref={inputRef}
@@ -1034,7 +1034,7 @@ export default function TerminalClient({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
                 aria-label={t('Terminal komut girişi', 'Terminal command input')}
-                className="flex-1 bg-transparent text-zinc-100 outline-none caret-orange-400"
+                className="flex-1 bg-transparent text-slate-900 dark:text-zinc-100 outline-none caret-orange-600 dark:caret-orange-400"
               />
             </form>
             <div ref={bottomRef} />

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import Navbar from '@/components/sections/Navbar'
 import Footer from '@/components/sections/Footer'
+import ShareButtons from '@/components/ui/ShareButtons'
 import { useLocale } from '@/app/providers'
 import { getTagChipStyle } from '@/lib/neon-palette'
 import { isOptimizableImageUrl } from '@/lib/utils'
@@ -192,6 +193,9 @@ export default function ProjectDetailClient({ project }: Props) {
               </div>
             </div>
           )}
+          <div className="mt-12 pt-6 border-t border-rule">
+            <ShareButtons title={title} path={`/projects/${project.slug || project.id}`} />
+          </div>
         </article>
       </main>
       <Footer />
